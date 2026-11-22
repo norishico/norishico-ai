@@ -40,6 +40,13 @@ for /f "usebackq" %%i in (`%PYEXE% -c "import datetime; print(datetime.date.toda
 set FAIL=0
 
 cd /d "%PROJ%"
+REM 2026-11-22: task now fires DAILY 05:00; skip when today has no JRA races
+REM (racing calendar = this_week_races.json). Fail-open on read errors.
+"%PYEXE%" -X utf8 is_race_day.py %TODAY% >> "%LOGFILE%" 2>&1
+if errorlevel 1 (
+  echo [%date% %time%] not a race day - skip >> "%LOGFILE%"
+  endlocal & exit /b 0
+)
 echo [%date% %time%] MC Keiba generate start TODAY=%TODAY% >> "%LOGFILE%"
 "%PYEXE%" -X utf8 generate_mc_record.py %TODAY% >> "%LOGFILE%" 2>&1
 set RC=%ERRORLEVEL%

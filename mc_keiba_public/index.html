@@ -211,7 +211,7 @@
   .pace-note { font-size:11px; color:var(--bs-secondary-color); }
 
   /* ══ 共通折りたたみ(fold)部品 (2026-09-21 UX再設計で追加) ══
-     MC123ランキング/隊列チャート/精度詳細/レース全体表示(注目レース・WIN5)の3+1種類の
+     MC123ランキング/隊列図/精度詳細/レース全体表示(注目レース・WIN5)の3+1種類の
      開閉UIをこれに統一する。.mc123-titleと同じインディゴ系トーン、金銀銅のような
      「当たり馬券」を連想させる装飾は避ける既存方針を踏襲(のりお確定事項2) */
   .fold { border-top:1px solid rgba(255,255,255,.06); padding-top:10px; margin-top:10px; }
@@ -236,7 +236,7 @@
      実機確認(claude-in-chrome)でChromiumがfr単位同士の遷移を正しく解決できず、
      コンテンツを追加しても高さ0に固まったまま開かない不具合を確認したため、
      より確実なmax-height方式に変更(2026-09-21)。含みうる最大コンテンツ(18頭のMC123
-     リストや隊列チャート)を見込んで余裕を持たせた値にしている */
+     リストや隊列図(タブ+約330px))を見込んで余裕を持たせた値にしている */
   .fold-body { overflow:hidden; max-height:0; transition:max-height .3s ease; }
   .fold[aria-expanded="true"] > .fold-body { max-height:2400px; }
   .fold-inner { overflow:hidden; }
@@ -266,7 +266,13 @@
   .mc123-odds-ev { width:58px; text-align:right; font-size:11px; color:var(--bs-secondary-color);
     flex-shrink:0; font-variant-numeric:tabular-nums; }
 
-  .bump-wrap { overflow-x:auto; -webkit-overflow-scrolling:touch; margin-top:10px; }
+  /* 隊列図(formation_field.js)のタブ。折りたたみ内の幅(約275-345px)に収める */
+  .ff-tabs { display:flex; gap:6px; margin:8px 0 6px; }
+  .ff-tab { flex:1; min-width:0; border:1px solid rgba(255,255,255,.14); background:rgba(255,255,255,.04); color:inherit;
+    border-radius:8px; padding:5px 2px; font-size:12px; line-height:1.3; cursor:pointer; text-align:center; }
+  .ff-tab small { display:block; font-size:10px; opacity:.7; }
+  .ff-tab[aria-selected="true"] { background:#818cf8; border-color:#818cf8; color:#fff; font-weight:700; }
+  .ff-fig { position:relative; }
   /* JRA枠番配色バッジ */
   .wk { display:inline-flex; align-items:center; justify-content:center; width:22px;
     height:22px; border-radius:6px; font-size:11px; font-weight:800; flex-shrink:0; }
@@ -278,14 +284,6 @@
   .wk6 { background:#16a34a; color:#fff; }
   .wk7 { background:#ea580c; color:#fff; }
   .wk8 { background:#db2777; color:#fff; }
-  .pace-horse-list { display:grid; grid-template-columns:repeat(auto-fill,minmax(160px,1fr));
-    gap:5px 12px; margin-top:10px; }
-  .pace-horse { display:flex; align-items:center; gap:4px; font-size:12px; min-width:0; }
-  /* 馬名だけを省略対象にし、脚質タグ(style-tag)はflex-shrink:0で常に表示する。
-     以前はnm要素の中にstyle-tagを内包していたため、幅が足りないとタグごと
-     見えなくなっていた(2026-08-08、のりお指摘で修正) */
-  .pace-horse .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; flex:1 1 auto; }
-  .pace-horse .style-tag { flex-shrink:0; }
   /* MC123ランキング(2026-08-08追加、情報提供専用)。買い目ロジック(コーラル/パープル)とも
      精度チップ(teal/slate/amber)とも別系統のインディゴ系配色にし、金銀銅のような
      「当たり馬券」を連想させる装飾は避ける(委員会りこ指摘) */
@@ -409,7 +407,6 @@
   /* タブナビ スマホ対応: 展開予想タブ追加で4タブになり、375-390px幅で折り返して
      2段崩れしていたため、横スクロール化+コンパクト化で1行に収める */
   @media (max-width: 575px) {
-    .pace-horse-list { grid-template-columns: 1fr; }
     .nav-tabs { flex-wrap: nowrap; overflow-x: auto; -webkit-overflow-scrolling: touch;
       scrollbar-width: none; }
     .nav-tabs::-webkit-scrollbar { display: none; }
@@ -690,13 +687,10 @@
       </div>
       <div class="logic-step">
         <div class="step-body">
-          <div class="step-title">隊列チャートの見方(旧: カード上に直書きしていた凡例・注記を統合)</div>
-          <div class="step-desc">各フェーズ上部の帯は先頭〜最後尾の推定馬身差、点線は隊列の切れ目、
-          ▲マークは終盤に一気に順位を上げそうな馬です(カード上の短縮凡例「帯=馬身差・点線=切れ目・
-          ▲=終盤伸び」の元の説明)。ゴール列だけは着差(馬身)に比例した間隔で表示され、馬群がまとまる/
-          横並びになる様子が見た目にも分かるようにしています。馬番をタップすると、その地点での区分
-          (先頭/先団/中団/後方)確率を確認できます。隊列予測はあくまで参考情報で、厳密な通過順では
-          なく大まかな位置取りの傾向としてご覧ください。買い目(MCロジック)とは独立した予測です。</div>
+          <div class="step-title">隊列図の見方</div>
+          <div class="step-desc">タブで時点(コーナー入口・最終コーナー出口など)を切り替えます。上が先頭で、
+          同じ行の馬は横並び、点線は隊列の切れ目(数字は馬身差)、右端の数字は先頭からの累積馬身です。
+          横の並びは枠順と脚質からの目安です。馬のマークをタップすると、騎手・脚質・位置取り確率などが出ます。</div>
         </div>
       </div>
     </div>
@@ -894,18 +888,15 @@ window.addEventListener('scroll', () => {
   document.getElementById('backToTop').classList.toggle('show', window.scrollY > 600);
 }, { passive: true });
 </script>
+<script src="formation_field.js"></script>
 <script>
 // ══ 展開予想タブ (2026-08-07追加) ══════════════════════════════════════════
 // mc_dyn展開シミュレーターの出力(pace_data.json、generate_pace_forecast.pyが生成)を
 // 表示する。widget_data.json(iPhoneウィジェット用)とは独立したデータ経路(読み込み失敗
 // しても本体機能には影響しない)。
-const WAKU_FILL = {1:'#f4f4f5',2:'#18181b',3:'#dc2626',4:'#2563eb',5:'#eab308',6:'#16a34a',7:'#ea580c',8:'#db2777'};
-const WAKU_TEXT = {1:'#18181b',2:'#ffffff',3:'#ffffff',4:'#ffffff',5:'#1c1917',6:'#ffffff',7:'#ffffff',8:'#ffffff'};
-const WAKU_LINE = {1:'#d4d4d8',2:'#8b8b94',3:'#ef4444',4:'#3b82f6',5:'#eab308',6:'#22c55e',7:'#f97316',8:'#ec4899'};
-const PACE_STAGES = [['start','スタート後'],['corner3','3コーナー'],['corner4','4コーナー'],['goal','ゴール']];
 
 // ══ 共通折りたたみ(fold)部品 (2026-09-21 UX再設計で追加) ══════════════════════════════
-// MC123ランキング/隊列チャート/精度詳細/レース全体表示(注目レース・WIN5)の開閉UIを統一する。
+// MC123ランキング/隊列図/精度詳細/レース全体表示(注目レース・WIN5)の開閉UIを統一する。
 // 旧実装(精度チップのonclick直書き・toggleRaceDetail・オッズパネルのd-none操作)を置き換える。
 // 開閉状態はkind別にlocalStorageへ記憶し(saveFoldPref/foldDefault)、次回以降の既定値にする。
 // localStorage操作は全てtry/catchで包み、プライベートブラウズ等で使えない場合はデフォルト
@@ -1108,6 +1099,7 @@ async function fetchPaceData() {
   const r = await fetch('pace_data.json', {cache:'no-store'});
   if (!r.ok) throw new Error('HTTP ' + r.status);
   paceData = await r.json();
+  try { const tr = await fetch('course_positions_table.json'); if (tr.ok) FormationField.setCourseTable(await tr.json()); } catch (e) { /* 未取得なら固定3タブ */ }
   paceDataLoaded = true;
 }
 
@@ -2356,26 +2348,38 @@ function formationSummaryText(race, track) {
   return nums.join('→') + (startArr.length > 5 ? '…' : '');
 }
 
-function renderFormationFoldContent(rid, track) {
+// 隊列図(formation_field.js)。タブ状態はfold(hostId)×レース単位で保持し、初期は最終タブ。
+// 馬場ピル切替でカードが再描画されても formTabSel が残るのでタブは維持される
+const formTabSel = {};
+function renderFormationFoldContent(rid, track, hostId) {
   const race = paceData.races.find(r => r.race_id === rid);
   if (!race) return '<div class="pace-note">データがありません</div>';
-  const wakuOf = {};
-  race.horses.forEach(h => wakuOf[h.num] = h.waku);
-  const horseList = race.horses.map(h =>
-    `<div class="pace-horse"><span class="wk wk${h.waku}">${h.num}</span>
-      <span class="nm">${h.name}</span>
-      <span class="style-tag ${STYLE_CLASS_PACE[h.style] || 'style-chutan'}">${h.style}</span>
-    </div>`).join('');
-  return `
-    <div class="bump-wrap">${bumpChartSvg(race, wakuOf, track)}</div>
-    <div class="pace-note" style="margin-top:4px">帯=馬身差・点線=切れ目・▲=終盤伸び</div>
-    <div class="pace-horse-list">${horseList}</div>`;
+  const F = window.FormationField;
+  const hostKey = (hostId || '') + '|' + rid;
+  const tabs = F.stageTabs(race);
+  let sel = formTabSel[hostKey];
+  if (!tabs.some(t => t.key === sel)) sel = tabs[tabs.length - 1].key;
+  formTabSel[hostKey] = sel;
+  const tabHtml = tabs.map(t =>
+    `<button class="ff-tab" type="button" role="tab" aria-selected="${t.key === sel}" data-stage="${t.key}">${t.label}${t.m != null ? `<small>約${t.m}m</small>` : ''}</button>`).join('');
+  return `<div class="ff-tabs" role="tablist">${tabHtml}</div><div class="ff-fig">${F.fieldSvg(race, track, sel)}</div><div class="pace-note" style="margin-top:6px">※ AIによる<b>推定</b>です。脚質の推定的中率は約45%、内外(横位置)は枠と脚質からの目安で、実際の位置取りとは異なります。</div>`;
 }
 
 function renderFormationFoldBody(el, contentEl) {
   const rid = el.dataset.raceId;
   const track = paceSel[rid] || TRACKS[0];
-  contentEl.innerHTML = renderFormationFoldContent(rid, track);
+  const hostId = el.dataset.hostId || '';
+  contentEl.innerHTML = renderFormationFoldContent(rid, track, hostId);
+  const race = paceData.races.find(r => r.race_id === rid);
+  const fig = contentEl.querySelector('.ff-fig');
+  if (fig && race) {
+    FormationField.bindTap(fig, () => ({ race, track, stage: formTabSel[hostId + '|' + rid] }));
+    contentEl.querySelector('.ff-tabs').addEventListener('click', ev => {
+      const b = ev.target.closest('[data-stage]'); if (!b) return;
+      formTabSel[hostId + '|' + rid] = b.dataset.stage;
+      renderFormationFoldBody(el, contentEl);
+    });
+  }
 }
 
 function renderFormationFold(rid, hostId, track, forceClosed, openOverride) {
@@ -2384,7 +2388,7 @@ function renderFormationFold(rid, hostId, track, forceClosed, openOverride) {
   const summary = formationSummaryText(race, track);
   const note = `<span class="info-link" role="button" tabindex="0" onclick="event.stopPropagation(); showInfo(event,'formation')">ⓘ</span>`;
   return foldHtml({
-    id: formationFoldId(hostId), kind: 'formation', title: '隊列予想(通過順)',
+    id: formationFoldId(hostId), kind: 'formation', title: '隊列の目安(推定)',
     summary, note, raceId: rid, hostId, forceClosed, openOverride
   });
 }
@@ -2553,171 +2557,6 @@ const STYLE_CLASS_PACE = {
   '逃げ':'style-nige','先行':'style-senkou','差し':'style-sashi',
   '追い込み':'style-oikomi','差し追込':'style-sashi','中団':'style-chutan'
 };
-
-// タップした馬×ステージの区分確率を表示するポップオーバー(C)。1チャートにつき1つ共有
-let pacePopoverEl = null;
-function showPaceTierPopover(evt, wx, wy, name, tp) {
-  evt.stopPropagation();
-  const svg = evt.currentTarget.closest('svg');
-  hidePaceTierPopover();
-  const names = ['先頭','先団','中団','後方'];
-  const rows = tp.map((p, i) => `${names[i]} ${Math.round(p * 100)}%`).join(' / ');
-  const div = document.createElement('div');
-  div.className = 'pace-tier-popover';
-  div.textContent = `${name}: ${rows}`;
-  div.style.cssText = 'position:absolute;z-index:20;background:#18181b;color:#fff;font-size:11px;' +
-    'padding:5px 9px;border-radius:6px;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.4);pointer-events:none;';
-  const wrap = svg.closest('.bump-wrap');
-  const svgRect = svg.getBoundingClientRect(), wrapRect = wrap.getBoundingClientRect();
-  div.style.left = (svgRect.left - wrapRect.left + wrap.scrollLeft + wx) + 'px';
-  div.style.top = (svgRect.top - wrapRect.top + wy - 34) + 'px';
-  wrap.style.position = 'relative';
-  wrap.appendChild(div);
-  pacePopoverEl = div;
-  document.addEventListener('click', hidePaceTierPopover, { once: true });
-}
-function hidePaceTierPopover() {
-  if (pacePopoverEl) { pacePopoverEl.remove(); pacePopoverEl = null; }
-}
-
-function bumpChartSvg(race, wakuOf, track) {
-  const formation = (race.formation_by_track && race.formation_by_track[track]) || race.formation || {};
-  const gapsAll = (race.gaps_between_by_track && race.gaps_between_by_track[track]) || race.gaps_between || {};
-  const churnLabel = (race.churn_label_by_track && race.churn_label_by_track[track]) || race.churn_label;
-  const stages = PACE_STAGES.filter(([k]) => formation && formation[k]);
-  if (!stages.length) return '<div class="pace-note">このコースは隊列チャート非対応です(直線競走など)</div>';
-  const n = race.n_horses;
-  const rowH = 26, colW = 150, mL = 58, mT = 44, mB = 8, badgeW = 26, badgeH = 20;
-  const width = mL + colW * (stages.length - 1) + badgeW + 24;
-  const bodyH = rowH * n;
-  const height = mT + bodyH + mB;
-  const yOf = rank => mT + rank * rowH + rowH / 2;
-  const xOf = si => mL + si * colW;
-  const nameOf = {};
-  race.horses.forEach(h => nameOf[h.num] = h.name);
-
-  // 位置(rank)テーブル: num -> stageごとのrank / sd / 区分確率(tp) / 馬群デプス(gfl) / 一気前進確率(surge)
-  const rankOf = {}, sdOf = {}, tpOf = {}, gflOf = {}, surgeOf = {};
-  stages.forEach(([k], si) => {
-    formation[k].forEach((e, rank) => {
-      (rankOf[e.num] = rankOf[e.num] || [])[si] = rank;
-      (sdOf[e.num] = sdOf[e.num] || [])[si] = e.sd;
-      (tpOf[e.num] = tpOf[e.num] || [])[si] = e.tp;
-      (gflOf[e.num] = gflOf[e.num] || [])[si] = e.gfl;
-      if (e.surge != null) surgeOf[e.num] = e.surge;
-    });
-  });
-
-  // 区分バンド(先頭/先団/中団/後方、rank比率で全ステージ共通)
-  const cutoffs = [0.15, 0.40, 0.75, 1.0], tierNames = ['先頭','先団','中団','後方'];
-  let bands = '', prev = 0;
-  cutoffs.forEach((cut, i) => {
-    const endRank = Math.max(prev + 1, Math.round(cut * n));
-    const y0 = mT + prev * rowH, y1 = mT + Math.min(endRank, n) * rowH;
-    if (y1 > y0) {
-      bands += `<rect x="0" y="${y0}" width="${width}" height="${y1-y0}" fill="rgba(255,255,255,${i%2 ? .015 : .045})"/>` +
-        `<text x="8" y="${(y0+y1)/2+4}" fill="rgba(255,255,255,.45)" font-size="11" font-weight="600">${tierNames[i]}</text>`;
-    }
-    prev = Math.min(endRank, n);
-  });
-
-  // (A) 馬群デプスバー+区切り線。gaps_between[stage] = 隣接順位間ギャップ(馬身)の配列(長さn-1)
-  const maxDepth = Math.max(1, ...stages.map(([k]) => {
-    const gb = gapsAll[k];
-    return gb ? gb.reduce((a, b) => a + b, 0) : 0;
-  }));
-  const depthBarMaxW = colW - 20;
-  let depthBars = '', breakLines = '';
-  const GAP_BREAK_M = 1.5; // この馬身以上の間隔があれば「隊列の切れ目」とみなす(初期値、要調整)
-  stages.forEach(([k], si) => {
-    const gb = gapsAll[k];
-    if (!gb) return;
-    const totalDepth = gb.reduce((a, b) => a + b, 0);
-    const bw = Math.max(2, depthBarMaxW * totalDepth / maxDepth);
-    const bx = xOf(si) + badgeW / 2 - bw / 2;
-    depthBars += `<rect x="${bx}" y="26" width="${bw}" height="4" rx="2" fill="rgba(232,134,90,.55)"/>`;
-    depthBars += `<text x="${xOf(si) + badgeW/2}" y="24" text-anchor="middle" fill="rgba(255,255,255,.4)" ` +
-      `font-size="9">約${totalDepth.toFixed(0)}馬身</text>`;
-    gb.forEach((g, r) => {
-      if (g >= GAP_BREAK_M) {
-        const y = mT + (r + 1) * rowH;
-        breakLines += `<line x1="${xOf(si) - 6}" y1="${y}" x2="${xOf(si) + badgeW + 6}" y2="${y}" ` +
-          `stroke="rgba(255,255,255,.3)" stroke-width="1" stroke-dasharray="2,2"/>`;
-      }
-    });
-  });
-
-  // ステージ見出し+ (D) 入替チップ(4角->ゴール間のみ、直前ステージとgoalの間に表示)
-  const heads = stages.map(([k, label], si) =>
-    `<text x="${xOf(si) + badgeW/2}" y="18" text-anchor="middle" fill="rgba(255,255,255,.6)" ` +
-    `font-size="11" font-weight="600">${label}</text>`).join('');
-  let churnChip = '';
-  const goalIdx = stages.findIndex(([k]) => k === 'goal');
-  if (goalIdx > 0 && churnLabel) {
-    const cx = (xOf(goalIdx - 1) + xOf(goalIdx)) / 2 + badgeW / 2;
-    const churnColor = { '小': '#a1a1aa', '中': '#fb923c', '大': '#f87171' }[churnLabel] || '#a1a1aa';
-    churnChip = `<g>
-      <rect x="${cx - 20}" y="4" width="40" height="16" rx="8" fill="${churnColor}" fill-opacity="0.18"/>
-      <text x="${cx}" y="15" text-anchor="middle" fill="${churnColor}" font-size="10" font-weight="700">入替${churnLabel}</text>
-    </g>`;
-  }
-
-  // (B) ゴール列のみ、順位ではなく推定着差(馬身)に比例した実距離風y座標にする。
-  // 密集時のバッジ衝突を避けるため、着差順に並べたあとbadgeH間隔を下回らないよう押し下げ、
-  // 末尾が枠からはみ出す場合は間隔を均等に圧縮する(単純な貪欲ラベル配置アルゴリズム)
-  const goalYOf = {};
-  if (goalIdx >= 0 && formation.goal) {
-    const targets = formation.goal.map(e => ({
-      num: e.num,
-      y: mT + Math.min(e.gfl || 0, maxDepth) / (maxDepth || 1) * (bodyH - badgeH) + badgeH / 2,
-    }));
-    for (let i = 1; i < targets.length; i++) {
-      if (targets[i].y < targets[i - 1].y + badgeH) targets[i].y = targets[i - 1].y + badgeH;
-    }
-    const bottom = mT + bodyH - badgeH / 2;
-    const overflow = targets.length ? targets[targets.length - 1].y - bottom : 0;
-    if (overflow > 0 && targets.length > 1) {
-      const span = targets[targets.length - 1].y - targets[0].y;
-      const scale = span > 0 ? Math.max(0.25, (span - overflow) / span) : 1;
-      const base = targets[0].y;
-      targets.forEach(t => { t.y = base + (t.y - base) * scale; });
-    }
-    targets.forEach(t => { goalYOf[t.num] = t.y; });
-  }
-
-  // 折れ線+ノード
-  const yAt = (num, k, si) => (k === 'goal' && goalYOf[num] != null) ? goalYOf[num] : yOf(rankOf[num][si]);
-  let lines = '', nodes = '';
-  race.horses.forEach(h => {
-    const rk = rankOf[h.num];
-    if (!rk) return;
-    const pts = stages.map(([k], si) => rk[si] != null ? `${xOf(si) + badgeW/2},${yAt(h.num, k, si)}` : null).filter(Boolean);
-    if (pts.length > 1) {
-      lines += `<polyline points="${pts.join(' ')}" fill="none" stroke="${WAKU_LINE[h.waku] || '#888'}" stroke-width="2" stroke-opacity="0.45" stroke-linejoin="round"/>`;
-    }
-    stages.forEach(([k], si) => {
-      if (rk[si] == null) return;
-      const x = xOf(si), wx = x + badgeW / 2;
-      const y = yAt(h.num, k, si);
-      const tp = tpOf[h.num] && tpOf[h.num][si];
-      const wCol = WAKU_LINE[h.waku] || '#888';
-      // 閾値0.03は実データ32レース・397頭分のsurge_p分布(95%tile≈0.033)から暫定設定。
-      // 当初案の0.3は同分布のmax(0.067)すら下回り一度も発火しないため2026-08-08に修正
-      const surgeMark = (k === 'goal' && (surgeOf[h.num] || 0) >= 0.03)
-        ? `<path d="M ${wx} ${y - badgeH/2 - 9} l 4 6 h -8 z" fill="#4ade80"/>` : '';
-      nodes += `<g class="pace-node" data-y="${y}" data-x="${x}" data-si="${si}">
-        <rect x="${x}" y="${y - badgeH/2}" width="${badgeW}" height="${badgeH}" rx="5"
-          fill="${WAKU_FILL[h.waku] || '#666'}" ${h.waku === 2 ? 'stroke="rgba(255,255,255,.45)" stroke-width="1"' : ''}
-          style="cursor:${tp ? 'pointer' : 'default'}"
-          ${tp ? `onclick="showPaceTierPopover(event,${wx},${y},'${h.name.replace(/'/g, "\\'")}',[${tp.join(',')}])"` : ''}/>
-        <text x="${wx}" y="${y + 4}" text-anchor="middle" font-size="11" font-weight="800"
-          fill="${WAKU_TEXT[h.waku] || '#fff'}" style="pointer-events:none">${h.num}</text>
-        ${surgeMark}</g>`;
-    });
-  });
-  return `<svg width="${width}" height="${height}" viewBox="0 0 ${width} ${height}"
-    style="display:block" role="img" aria-label="予想隊列チャート">${bands}${depthBars}${breakLines}${heads}${churnChip}${lines}${nodes}</svg>`;
-}
 
 // 2026-08-09: 展開予想(+MC123)が主タブになったため、読み込み時に自動表示する
 loadPaceTab();

@@ -25,6 +25,13 @@
     --red-dim:    rgba(248,113,113,0.12);
     --blue:       #60A5FA;
     --blue-dim:   rgba(96,165,250,0.12);
+    /* 見どころタブ(2026-10-11追加)用トークン。TIER_COLOR(高/中/低)と同値にし、
+       既存のインディゴ系(#818cf8等)とは区別する(プランナー設計§3.1) */
+    --notes-pos:        #2dd4bf;
+    --notes-mid:        #94a3b8;
+    --notes-neg:        #facc15;
+    --notes-accent:     #94a3b8;
+    --notes-accent-dim: rgba(148,163,184,.10);
   }
 
   /* ── 戻るボタン ── */
@@ -408,6 +415,11 @@
     .nav-tabs::-webkit-scrollbar { display: none; }
     .nav-tabs .nav-item { flex-shrink: 0; }
     .nav-tabs .nav-link { padding-left: 10px; padding-right: 10px; font-size: 13px; white-space: nowrap; }
+    /* 見どころタブ追加で6タブになり、375px幅では最後のタブが画面外に出る(横スクロール
+       自体はできるが、スクロールバー非表示のため気づきにくい)。右端をフェードさせて
+       「まだ続きがある」ことを視覚的に示す(2026-10-11、プランナー設計§7-1) */
+    .nav-tabs { -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent);
+      mask-image: linear-gradient(90deg, #000 calc(100% - 28px), transparent); }
     /* 2026-09-21に375px幅でのmc123-row折り返し崩れ対策として追加したflex-wrap+個別幅
        調整パッチ(mc123-bar-wrap-p1非表示・mc123-row flex-wrap・mc123-bar-wrap縮小・
        mc123-odds-cell 2段目固定)は、2026-09-23のgrid化(S4、.mc123-row本体のCSS参照)で
@@ -420,6 +432,123 @@
     /* S3(2026-09-23): 375px以下でカードのpadding自体を圧縮し、入れ子pace-cardの
        利用可能幅を少しでも広げる(14px→10px) */
     .featured-card { padding: 10px; }
+  }
+
+  /* ══ 見どころタブ (2026-10-11追加、horse_notes.json) ══
+     血統適性・調教・近3走・新聞評価(新馬のみ)を機械的に集めた参考情報。買い目ではない。
+     既存デザイン言語(pace-card/fold/track-pill/venue-badge/wk/style-tag)をそのまま流用し、
+     新規クラスはnotes-*/hs-*(馬詳細シート)/g-*(グリフ)の3接頭辞に限定する(プランナー設計§1)。
+     色はTIER_COLORと同値のteal/slate/amberのみを使い、金銀銅のような「当たり馬券」を
+     連想させる装飾は避ける既存方針(ayokeiba-mc.mdの委員会方針)を踏襲する。 */
+  .g { display:inline-block; flex-shrink:0; vertical-align:middle; box-sizing:border-box; }
+  /* 血統: 形(向き)=▲平/▼・、色=teal/slate/amber。色覚配慮で形だけでも判別可能にする */
+  .g-up   { width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-bottom:9px solid var(--notes-pos); }
+  .g-flat { width:10px; height:3px; border-radius:1.5px; background:var(--notes-mid); }
+  .g-down { width:0; height:0; border-left:5px solid transparent; border-right:5px solid transparent; border-top:9px solid var(--notes-neg); }
+  .g-dot  { width:4px; height:4px; border-radius:50%; background:var(--bs-secondary-color); opacity:.55; }
+  /* 調教: 形(塗り/輪/点線/棒)=sharp/good/normal/light/none、色=teal/slate */
+  .g-sharp  { width:10px; height:10px; border-radius:50%; background:var(--notes-pos); box-shadow:0 0 0 2px rgba(45,212,191,.28); }
+  .g-good   { width:10px; height:10px; border-radius:50%; background:var(--notes-pos); }
+  .g-normal { width:10px; height:10px; border-radius:50%; border:1.5px solid var(--notes-mid); }
+  .g-light  { width:9px;  height:9px;  border-radius:50%; border:1.5px dotted var(--notes-mid); opacity:.7; }
+  .g-none   { width:10px; height:2px; background:var(--bs-secondary-color); opacity:.4; }
+  /* 新聞: 文字そのものが形(A/B/C) */
+  .g-paper { display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; border-radius:4px;
+    font-size:10px; font-weight:800; line-height:1; }
+  .g-paper-A { background:rgba(45,212,191,.18); color:var(--notes-pos); }
+  .g-paper-B { background:rgba(148,163,184,.18); color:#cbd5e1; }
+  .g-paper-C { border:1px solid rgba(255,255,255,.18); color:var(--bs-secondary-color); }
+
+  /* ── 見どころカード・fold ── */
+  .notes-card .pace-card-head { padding-bottom:10px; }
+  .notes-shinba-chip { color:var(--notes-neg); }
+  .notes-picks { padding:0 0 2px; }
+  .notes-sec-title { display:flex; align-items:center; gap:6px; font-size:12px; font-weight:700; color:var(--notes-accent); margin-bottom:6px; }
+  .notes-pick { display:grid; grid-template-columns:22px minmax(0,1fr); column-gap:8px; row-gap:4px; align-items:start;
+    padding:8px 8px 8px 10px; border-radius:8px; border-left:2px solid var(--notes-accent); background:var(--notes-accent-dim); margin-bottom:6px;
+    cursor:pointer; }
+  .notes-pick-head { display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0; }
+  .notes-pick-name { font-size:14px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  .notes-pick-meta { font-size:11px; color:var(--bs-secondary-color); white-space:nowrap; }
+  .notes-tag { display:inline-flex; align-items:center; font-size:11px; font-weight:600; padding:1px 8px; border-radius:999px;
+    border:1px solid rgba(148,163,184,.45); color:#cbd5e1; white-space:nowrap; }
+  .notes-reasons { grid-column:2; display:flex; flex-direction:column; gap:3px; }
+  .notes-reason { display:flex; align-items:flex-start; gap:6px; font-size:12px; line-height:1.5; color:#d4d4d8; }
+  .notes-k { flex-shrink:0; display:inline-flex; align-items:center; justify-content:center; width:16px; height:16px; margin-top:1px;
+    border-radius:4px; background:rgba(255,255,255,.08); color:var(--bs-secondary-color); font-size:9px; font-weight:700; }
+  .notes-src { font-size:10px; color:var(--bs-secondary-color); margin-left:4px; white-space:nowrap; }
+  .notes-empty { font-size:12px; color:var(--bs-secondary-color); font-style:italic; padding:4px 0 2px; }
+  /* 全頭の表 */
+  .notes-table { display:flex; flex-direction:column; gap:2px; container-type:inline-size; }
+  .notes-row, .notes-th { display:grid; grid-template-columns:22px minmax(0,1fr) 34px 16px 58px 18px; column-gap:6px; align-items:center; }
+  .notes-th { font-size:10px; color:var(--bs-secondary-color); padding:0 6px 4px; }
+  .notes-th span { white-space:nowrap; }
+  .notes-row { min-height:34px; padding:3px 6px; border-radius:6px; border-left:2px solid transparent; cursor:pointer; min-width:0;
+    transition:background .08s; }
+  .notes-row:hover, .notes-row:focus-visible { background:rgba(255,255,255,.04); outline:none; }
+  .notes-row:active { background:rgba(255,255,255,.07); }
+  .notes-row.notes-row-pick { border-left-color:var(--notes-accent); background:var(--notes-accent-dim); }
+  .notes-row .nm { display:flex; align-items:center; gap:5px; min-width:0; font-size:12px; }
+  .notes-row .nm-text { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; }
+  .notes-flag { flex-shrink:0; font-size:9px; padding:0 5px; border-radius:3px; background:rgba(255,255,255,.07); color:var(--bs-secondary-color); }
+  .notes-ped { display:flex; align-items:center; justify-content:center; gap:5px; }
+  .notes-trn { display:flex; align-items:center; justify-content:center; }
+  .notes-form { font-size:11px; font-variant-numeric:tabular-nums; color:var(--bs-secondary-color); text-align:right; white-space:nowrap; }
+  .notes-form b { color:#e4e4e7; font-weight:700; }
+  .notes-paper { display:flex; justify-content:center; }
+  .notes-table.no-paper .notes-row, .notes-table.no-paper .notes-th { grid-template-columns:22px minmax(0,1fr) 34px 16px 58px; }
+  .notes-legend { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:10px; color:var(--bs-secondary-color); margin:6px 0 8px; }
+  .notes-legend span { display:inline-flex; align-items:center; gap:3px; }
+  .notes-legend .sep { opacity:.4; }
+  /* 入れ子・狭幅(mc123-listと同じcontainer query方式。ウィンドウ幅ではなく実描画幅で判定するため
+     注目レース/WIN5の入れ子pace-card内(約275-295px)でも正しく発火する) */
+  @container (max-width: 300px) {
+    .notes-row, .notes-th { grid-template-columns:22px minmax(0,1fr) 30px 14px 44px 16px; column-gap:5px; }
+    .notes-table.no-paper .notes-row, .notes-table.no-paper .notes-th { grid-template-columns:22px minmax(0,1fr) 30px 14px 44px; }
+    .notes-form .run3 { display:none; }
+    .notes-flag { display:none; }
+  }
+  /* fold高さ上限(既存2400pxは18頭表+注目馬3頭+凡例で不足し得るため、notes種別のみ拡張) */
+  .fold[data-kind="notes"][aria-expanded="true"] > .fold-body { max-height:3200px; }
+
+  /* ── 馬詳細シート(#raceJumpPanelと同じボトムシートパターン+スライド遷移) ── */
+  #horseSheet { position:fixed; inset:0; z-index:1060; display:none; }
+  #horseSheet.show { display:block; }
+  .hs-backdrop { position:absolute; inset:0; background:rgba(0,0,0,.55); opacity:0; transition:opacity .18s ease; }
+  .hs-content { position:absolute; left:0; right:0; bottom:0; max-height:82vh; background:#16181d;
+    border:1px solid rgba(255,255,255,.1); border-bottom:none; border-radius:16px 16px 0 0; display:flex; flex-direction:column;
+    overflow:hidden; box-shadow:0 -4px 24px rgba(0,0,0,.5); transform:translateY(100%); transition:transform .22s cubic-bezier(.2,.8,.2,1); }
+  #horseSheet.show .hs-backdrop { opacity:1; }
+  #horseSheet.show .hs-content { transform:translateY(0); }
+  .hs-grab { width:36px; height:4px; border-radius:2px; background:rgba(255,255,255,.18); margin:8px auto 0; flex-shrink:0; }
+  .hs-head { display:flex; align-items:center; gap:10px; padding:10px 16px 12px; border-bottom:1px solid rgba(255,255,255,.08); flex-shrink:0; }
+  .hs-title { min-width:0; flex:1; }
+  .hs-name { font-size:15px; font-weight:700; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hs-sub { font-size:11px; color:var(--bs-secondary-color); margin-top:2px; }
+  .hs-close { background:none; border:none; color:var(--bs-secondary-color); font-size:22px; line-height:1; cursor:pointer; padding:6px 10px; min-width:40px; min-height:40px; }
+  .hs-body { overflow-y:auto; padding:4px 16px calc(20px + env(safe-area-inset-bottom, 0px)); -webkit-overflow-scrolling:touch; }
+  .hs-sec { padding:12px 0; border-bottom:1px solid rgba(255,255,255,.06); }
+  .hs-sec:last-child { border-bottom:none; }
+  .hs-sec-title { font-size:11px; font-weight:700; color:var(--bs-secondary-color); text-transform:uppercase; letter-spacing:.4px; margin-bottom:8px; display:flex; align-items:center; gap:6px; }
+  .hs-kv { display:grid; grid-template-columns:44px minmax(0,1fr); column-gap:10px; row-gap:6px; font-size:12px; align-items:center; }
+  .hs-kv .k { color:var(--bs-secondary-color); font-size:11px; }
+  .hs-kv .v { display:flex; align-items:center; gap:6px; flex-wrap:wrap; min-width:0; }
+  .hs-kv .v .num { font-variant-numeric:tabular-nums; color:var(--bs-secondary-color); font-size:11px; }
+  .hs-trn-row { display:grid; grid-template-columns:40px 44px 1fr 18px; column-gap:8px; align-items:center; font-size:12px; padding:4px 6px; border-radius:6px; font-variant-numeric:tabular-nums; }
+  .hs-trn-row.best { background:rgba(45,212,191,.08); }
+  .hs-trn-row .lap { color:#e4e4e7; }
+  .hs-trn-row .acc { color:var(--notes-pos); font-weight:700; text-align:center; }
+  .hs-form-row { display:grid; grid-template-columns:40px 1fr auto; column-gap:8px; align-items:baseline; font-size:12px; padding:5px 6px; border-radius:6px; }
+  .hs-form-row .d { color:var(--bs-secondary-color); font-size:11px; font-variant-numeric:tabular-nums; }
+  .hs-form-row .r { min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .hs-form-row .r small { color:var(--bs-secondary-color); font-size:11px; }
+  .hs-form-row .f { font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .hs-form-row .f small { color:var(--bs-secondary-color); font-weight:400; font-size:11px; }
+  .hs-paper { display:flex; align-items:center; gap:10px; }
+  .hs-paper-comment { font-size:14px; font-weight:700; }
+  .hs-foot { font-size:11px; color:var(--bs-secondary-color); line-height:1.6; }
+  @media (prefers-reduced-motion: reduce) {
+    .hs-backdrop, .hs-content, .notes-row { transition:none; }
   }
 </style>
 </head>
@@ -442,6 +571,17 @@
   </div>
 </div>
 
+<!-- 馬詳細シート(2026-10-11追加、見どころタブ)。見どころタブ単体カード・今日の予想/注目レース/
+     WIN5に埋め込まれたfoldの両方からopenHorseSheet(raceId, num)で開く共通部品 -->
+<div id="horseSheet" role="dialog" aria-modal="true" aria-labelledby="hsName">
+  <div class="hs-backdrop" onclick="closeHorseSheet()"></div>
+  <div class="hs-content">
+    <div class="hs-grab" aria-hidden="true"></div>
+    <div class="hs-head" id="hsHead"></div>
+    <div class="hs-body" id="hsBody"></div>
+  </div>
+</div>
+
 <!-- Navbar -->
 <header class="navbar navbar-expand-md d-print-none sticky-top" style="backdrop-filter:blur(12px)">
   <div class="container-xl">
@@ -461,6 +601,11 @@
            MC123ランキングを統合済み -->
       <li class="nav-item">
         <a class="nav-link active" data-tab="pace" href="#" onclick="switchTab('pace');return false;">今日の予想</a>
+      </li>
+      <li class="nav-item">
+        <!-- 2026-10-11追加: 血統適性・調教・近況・新聞評価(新馬のみ)を機械的に集めた参考情報タブ
+             (horse_notes.json、generate_horse_notes.py)。買い目ではない -->
+        <a class="nav-link" data-tab="notes" href="#" onclick="switchTab('notes');return false;">見どころ</a>
       </li>
       <li class="nav-item">
         <!-- 2026-08-22追加: MC123の信頼度「高」×1着率上位を抽出する参考情報タブ(買い目ではない) -->
@@ -614,6 +759,32 @@
       </div>
     </div>
 
+    <!-- 見どころ: 血統・調教・近況の材料(2026-10-11新規追加) -->
+    <div class="mb-4" id="about-notes">
+      <div class="logic-section-title">見どころ: 血統・調教・近況の材料</div>
+      <div class="logic-step">
+        <div class="step-body">
+          <div class="step-title">何を集めているか</div>
+          <div class="step-desc">各馬について、(1)血統適性: 父・母父ごとの産駒複勝率(芝/ダ×距離帯400m刻み、2019年以降)を同条件の平均と比較し、
+          +5pt以上を「得意傾向」、-5pt以下を「苦手傾向」、産駒出走30頭未満は「データ薄」としています。加えて、その競馬場×距離で
+          自己平均を大きく上回る実績がある父・母父は「舞台実績」として別記します。(2)調教: 直近14日間の坂路・ウッドチップ時計のうち
+          最速の1本を見て、最終1Fが坂路12.0秒/ウッド11.5秒未満なら「基準内」、その前の1Fより速ければ「加速」です。(3)近3走の着順。
+          (4)新聞評価: netkeibaの「評価のみ」欄(デイリースポーツ提供、A/B/C+短評)。新馬戦のみ提供されているため、他のレースには表示されません。</div>
+        </div>
+      </div>
+      <div class="logic-step">
+        <div class="step-body">
+          <div class="step-title">「データ上の注目馬」の選び方</div>
+          <div class="step-desc">上記の材料を機械的に加点(父母とも得意+2/片方+1、舞台実績+1、調教 鋭い+2/良好+1、新聞A+2/B+1、近2走3着内+1、
+          前走1着+0.5、苦手傾向-0.5)し、2.5点以上、または2.0点以上で材料が2種類以上重なった馬を最大3頭並べます。該当がなければ
+          「際立った注目馬なし(混戦)」と表示します。点数は表示しません。「上位人気・材料も充実」「人気薄・材料あり」は前夜時点の人気との
+          組み合わせを機械的に付けた印で、強さの予測でも推奨でもありません。</div>
+          <div class="step-note">⚠️ この材料整理は的中率・収益性を検証していません。AI(MC123)の確率とは別系統の参考情報で、
+          レースを観る視点を増やす目的のものです。買い目としてはご利用いただけません。</div>
+        </div>
+      </div>
+    </div>
+
     <!-- FAQ -->
     <div class="mb-4">
       <div class="logic-section-title">よくある疑問</div>
@@ -632,8 +803,8 @@
         </details>
         <details class="faq-item">
           <summary class="faq-q">対象レースは？</summary>
-          <div class="faq-a">芝・ダートの全レースが対象です(新馬戦・障害競走を除く)。新馬戦は
-          出走馬全員に過去走データが無いため確率・展開予測の信頼性が低く、対象外としています。</div>
+          <div class="faq-a">芝・ダートの全レースが対象です(障害競走を除く)。新馬戦は出走馬全員に過去走データが
+          無いため確率・展開予測の対象外ですが、「見どころ」タブでは血統・調教・新聞評価の材料のみ掲載しています。</div>
         </details>
         <details class="faq-item">
           <summary class="faq-q">馬場ピルはどう使う？</summary>
@@ -686,6 +857,13 @@
   </div>
 </div>
 
+<!-- ══ 見どころタブ (2026-10-11追加、horse_notes.json) ══ -->
+<div id="tab-notes" style="display:none">
+  <div class="container-xl py-3" id="notes-container">
+    <div class="text-secondary py-4 text-center">読み込み中…</div>
+  </div>
+</div>
+
 <script src="https://cdn.jsdelivr.net/npm/@tabler/core@1.2.0/dist/js/tabler.min.js"></script>
 <script>
 const TRACKS = ['良・稍重', '重', '不良'];
@@ -695,7 +873,7 @@ function switchTab(name) {
   document.querySelectorAll('.nav-link[data-tab]').forEach(el => {
     el.classList.toggle('active', el.dataset.tab === name);
   });
-  ['logic', 'pace', 'featured', 'win5', 'coursetiers'].forEach(t => {
+  ['logic', 'pace', 'notes', 'featured', 'win5', 'coursetiers'].forEach(t => {
     const el = document.getElementById('tab-' + t);
     if (el) el.style.display = t === name ? '' : 'none';
   });
@@ -705,6 +883,7 @@ function switchTab(name) {
   if (jumpBtn) jumpBtn.classList.toggle('show', name === 'pace');
   closeRaceJumpPanel();
   if (name === 'pace') loadPaceTab();
+  if (name === 'notes') loadNotesTab();
   if (name === 'featured') loadFeaturedTab();
   if (name === 'win5') loadWin5Tab();
   if (name === 'coursetiers') loadCourseTiersTab();
@@ -732,7 +911,7 @@ const PACE_STAGES = [['start','スタート後'],['corner3','3コーナー'],['c
 // localStorage操作は全てtry/catchで包み、プライベートブラウズ等で使えない場合はデフォルト
 // 動作(記憶なし)へ静かにフォールバックする(のりお確定事項2)。
 const FOLD_PREF_KEY = 'ayo_fold_pref_v1';
-const FOLD_KIND_DEFAULT_OPEN = { mc123: false, formation: false, odds: false, accdetail: false, racedetail: false };
+const FOLD_KIND_DEFAULT_OPEN = { mc123: false, formation: false, odds: false, accdetail: false, racedetail: false, notes: false };
 
 function loadFoldPrefs() {
   try {
@@ -817,6 +996,7 @@ function renderFoldBody(id) {
   else if (kind === 'formation') renderFormationFoldBody(el, contentEl);
   else if (kind === 'accdetail') renderAccDetailFoldBody(el, contentEl);
   else if (kind === 'racedetail') renderRaceDetailFoldBody(el, contentEl);
+  else if (kind === 'notes') renderNotesFoldBody(el, contentEl);
   // kind==='odds'は2026-09-21のUX再設計でMC123fold内の列表示(S5)に統合したため、
   // 独立したfold本体を持たない(オッズボタンはMC123foldのheadExtraとして実装)。
   // foldDefault/localStorageのkind一覧には将来の再分離に備えて残してある
@@ -845,7 +1025,8 @@ const INFO_TEXT = {
   mc123: '各馬の過去成績(実力指数・脚質別ペース応答・騎手や種牡馬の傾向等)からモンテカルロ法(1レース10,000回試行)で1〜3着内確率を算出したものです。順位付けの目安として当たりやすいことと、賭けて儲かることは別問題で、4年ウォークフォワード検証でROI61.0%と市場を上回れていません。',
   formation: '各馬の脚質構成とコース形状から、発走〜ゴールまでのレース展開・隊列(順位)を物理シミュレーションで予測したものです(1レース5,000回試行)。最終着順の当たりやすさは通過順の予測より当たりにくく、全体平均で4割程度です。買い目ロジックとは無関係の独立した参考情報です。',
   reliability: 'MC123・隊列予測とも、会場×距離ごとに過去どれだけ当たっていたかを2021年以降のレースで検証した参考統計です(京都のみ改修後の2023年以降、2歳未勝利は情報量が薄いため集計・注目レース選出のいずれからも除外)。「終盤スパート型」はSペース比率60%以上のレースでMC123 1位予想馬の複勝的中率が過去平均58%だった(全体平均52%、n=1,474)という参考値です。',
-  odds: 'この表は買い目ではありません。期待回収率=1着率×単勝オッズ、損益分岐オッズ=1÷1着率です。1着率は人気薄で低め・人気馬で高めに出やすい癖があり、過去5年の検証ではこの期待値が1.0を超える馬を買い続けても収支はプラスになりませんでした。オッズは瞬間値で発走まで変動します。'
+  odds: 'この表は買い目ではありません。期待回収率=1着率×単勝オッズ、損益分岐オッズ=1÷1着率です。1着率は人気薄で低め・人気馬で高めに出やすい癖があり、過去5年の検証ではこの期待値が1.0を超える馬を買い続けても収支はプラスになりませんでした。オッズは瞬間値で発走まで変動します。',
+  notes: '血統適性(父・母父の芝ダ×距離帯別の産駒複勝率)、直近2週間の調教時計、近3走、新馬戦のみ新聞評価(netkeiba・デイリースポーツ提供)を機械的に集め、材料が複数重なった馬を「データ上の注目馬」として並べたものです。AI(MC123)の確率とは別系統で、的中率・収益性は検証していません。買い目の推奨ではなく、観戦の参考情報です。'
 };
 
 let infoPopEl = null;
@@ -941,6 +1122,12 @@ async function loadFeaturedTab() {
   const tasks = [];
   if (!mc123Loaded) tasks.push(loadMc123Data());
   if (!paceDataLoaded) tasks.push(fetchPaceData().catch(() => {}));
+  // 2026-10-11 code-review指摘#1: 見どころ/今日の予想タブを一度も開かずに直接このタブを
+  // 開いて「このレース全体の予想を見る」を展開すると、notesDataが未取得のままnotes foldが
+  // 出なかった(renderRaceDetailFoldBody→renderPaceCardでnotesRaceFor()がnullを返す)。
+  // toggleFold()はfold bodyを初回のみ描画するため、後からnotesDataが揃っても遡って
+  // 反映されない。他タブ同様、ここでも並行取得しておく
+  if (!notesLoaded) tasks.push(loadNotesData().catch(() => {}));
   await Promise.all(tasks);
   renderFeaturedTab();
 }
@@ -1103,6 +1290,10 @@ async function loadWin5Tab() {
   const sideTasks = [];
   if (!paceDataLoaded) sideTasks.push(fetchPaceData().catch(() => {}));
   if (!mc123Loaded) sideTasks.push(loadMc123Data().catch(() => {}));
+  // 2026-10-11 code-review指摘#1: loadFeaturedTab()と同じ理由でnotesDataも並行取得する
+  // (WIN5タブを直接開いて「このレース全体の予想を見る」を展開した場合に見どころfoldが
+  // 出ない不具合の修正)
+  if (!notesLoaded) sideTasks.push(loadNotesData().catch(() => {}));
   try {
     const r = await fetch('win5_data.json', {cache:'no-store'});
     if (!r.ok) throw new Error('HTTP ' + r.status);
@@ -1201,6 +1392,497 @@ function renderWin5Card(r) {
     </div>
     <div class="featured-detail-slot">${detailToggle}</div>
   </div>`;
+}
+
+// ══ 見どころタブ (2026-10-11追加、horse_notes.json) ══════════════════════════════
+// generate_horse_notes.pyが生成する血統適性・調教・近況・新聞評価(新馬のみ)の材料整理を
+// 表示する。MC123/mc_dynとは完全独立のデータ経路(読み込み失敗しても他タブに影響しない)。
+// 買い目ではなく観戦の参考情報(のりお承認2026-10-11)。reasons[].text(P0側の生成文言)は
+// 一切表示せず、kindと馬の構造化フィールドからこのファイル内で文面を組む(文言の一元管理)。
+let notesData = null, notesLoaded = false, notesVenueFilter = 'all';
+
+async function loadNotesData() {
+  try {
+    const r = await fetch('horse_notes.json', {cache:'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    notesData = await r.json();
+    notesLoaded = true;
+  } catch (e) {
+    notesData = null;
+  }
+}
+
+async function loadNotesTab() {
+  if (!notesLoaded) await loadNotesData();
+  if (!paceDataLoaded) await fetchPaceData().catch(() => {});
+  renderNotesTab();
+}
+
+function setNotesVenueFilter(v) { notesVenueFilter = v; renderNotesTab(); }
+
+// notesData.racesとpaceData.racesはrace_id("YYYY-MM-DD_venue_N")が共通形式のため文字列一致で
+// 突合できるが、日付が食い違う場合(前夜生成の前後関係等)は安全側に倒してnullを返す
+// (buildPaceIndexByVenueRnoと同じ方針)
+function notesRaceFor(rid) {
+  if (!notesData || !notesData.races || !paceData || notesData.date !== paceData.date) return null;
+  return notesData.races.find(r => r.race_id === rid) || null;
+}
+
+// notesRaceFor()は「pace-cardにnotes foldを埋め込んでよいか(日付一致必須)」の判定用。
+// 見どころタブ単体のカード/fold/シートはpaceData側の日付と無関係に表示してよい
+// (2026-10-11ブラウザ確認で、paceData.date='2026-10-11'/notesData.date='2026-10-12'の
+// 実データで見どころタブ単体の「全出走馬の材料」foldが一件も出ない不具合を発見・修正。
+// renderNotesFold/renderNotesFoldBodyはこちらを使う)
+function notesRaceById(rid) {
+  if (!notesData || !notesData.races) return null;
+  return notesData.races.find(r => r.race_id === rid) || null;
+}
+
+// paceRaceStarted()と同じ「日付前後比較→時刻比較」の3分岐をnotesData.date基準で複製する
+function notesRaceStarted(r) {
+  if (!r.start_time) return false;
+  const m = /^(\d{1,2}):(\d{2})/.exec(r.start_time);
+  if (!m) return false;
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  if (notesData && notesData.date) {
+    if (notesData.date < todayStr) return true;
+    if (notesData.date > todayStr) return false;
+  }
+  const t = new Date();
+  t.setHours(Number(m[1]), Number(m[2]), 0, 0);
+  return Date.now() >= t.getTime();
+}
+
+// "2026-10-08" → "10/8"
+function fmtMD(iso) {
+  const m = /^\d{4}-(\d{2})-(\d{2})/.exec(iso || '');
+  return m ? `${Number(m[1])}/${Number(m[2])}` : '';
+}
+
+// 1..20 → ①..⑳(丸数字)。範囲外はそのまま数字表記
+function circled(n) {
+  const i = Number(n);
+  return (Number.isInteger(i) && i >= 1 && i <= 20) ? String.fromCharCode(0x2460 + i - 1) : String(n);
+}
+
+// code-review指摘#4: 新聞短評(paper.comment)はnetkeibaスクレイピング由来の外部自由テキスト。
+// 現状は固定語彙の短いフレーズのみだが、表記が変わり&/</'"等を含む値が来た場合に表示崩れや
+// 意図しないHTML注入につながるため、innerHTMLへ挿入する箇所では必ずこれを通す
+function escapeHtml(s) {
+  return String(s == null ? '' : s)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+function notesFreshnessText(src) {
+  if (!src) return '発走済みのレースは一覧の下に移動します。';
+  const formTo = fmtMD(src.form && src.form.results_through);
+  const trnTo = fmtMD(src.training && src.training.last_date);
+  const popM = /^(\d{4}-\d{2}-\d{2})T(\d{2}:\d{2})/.exec(src.popularity_asof || '');
+  const bits = [];
+  if (formTo) bits.push(`成績は${formTo}分まで`);
+  if (trnTo) bits.push(`調教は${trnTo}分まで`);
+  if (popM) {
+    const label = (notesData && notesData.date && popM[1] < notesData.date) ? '前夜' : '当日';
+    bits.push(`人気は${label}${popM[2]}時点のデータ`);
+  }
+  return (bits.length ? bits.join('・') + 'です。' : '') + '発走済みのレースは一覧の下に移動します。';
+}
+
+const NOTES_KIND_LABEL = { sakuro: '坂路', woodc: 'ウッド' };
+const NOTES_TAG_LABEL = { fav_backed: '上位人気・材料も充実', longshot_material: '人気薄・材料あり' };
+const NOTES_PED_LABEL = { good: '得意傾向', normal: '平均的', weak: '苦手傾向', thin: 'データ薄(n<30)', none: 'データなし' };
+const NOTES_TRN_LABEL = { sharp: '鋭い(基準内+加速)', good: '良好(基準内)', normal: '標準', light: '軽め', none: 'データなし' };
+const NOTES_KIND_ICON = { pedigree: '血', venue: '場', training: '調', newspaper: '紙', form: '走' };
+const NOTES_KIND_FULL = { pedigree: '血統適性', venue: '舞台実績', training: '調教', newspaper: '新聞評価', form: '近況' };
+
+function notesDistBucketLabel(distance) {
+  const b = Math.floor((distance || 0) / 400) * 400;
+  return `${b}–${b + 399}m`;
+}
+
+function notesPct1(v) { return (Math.round((v || 0) * 1000) / 10).toFixed(1); }
+// venue_sire_bonus/venue_damsire_bonusのvenue_t3r/overall_t3rはDB側で既に0-100スケールの
+// パーセント値として格納されている(bloodline_statsのtop3_rate=0-1フラクションとは異なる、
+// 2026-10-11ブラウザ確認で発覚・修正)。notesPct1()の*100変換を適用すると二重変換になるため
+// 専用の整形関数を分ける
+function notesPctRaw(v) { return (v == null ? 0 : v).toFixed(1); }
+// 符号付きpt表記("+18.0"/"-14.4")。badge=weak/thin/normalではdiffが負になり得るため、
+// notesPct1の値に単純に'+'を前置すると負数で"+-14.4"のような表記になるバグがあった
+// (2026-10-11ブラウザ確認で発見・修正)。0以上の時だけ'+'を付与する
+function notesSignedPct1(v) { const s = notesPct1(v); return (v != null && v >= 0 ? '+' : '') + s; }
+
+// 注目理由の文面を組み立てる唯一の場所(§6.3)。reasons[].text(P0側の生成文言)は使わない。
+// race: notesData.races[]の1要素(surface/venue/distance等が必要)、h: race.horses[]の1要素
+function notesReasonLines(race, h) {
+  const lines = [];
+  const sire = h.ped && h.ped.sire, dam = h.ped && h.ped.damsire;
+  const bucketLabel = notesDistBucketLabel(race.distance);
+  if (sire && dam && sire.badge === 'good' && dam.badge === 'good') {
+    lines.push({ kind: 'pedigree', html: `父${sire.name}・母父${dam.name}: ともに${race.surface}${bucketLabel}で得意傾向` });
+  } else if (sire && sire.badge === 'good') {
+    lines.push({ kind: 'pedigree', html: `父${sire.name}: ${race.surface}${bucketLabel}で得意傾向(+${notesPct1(sire.diff)}pt, n=${sire.n})` });
+  } else if (dam && dam.badge === 'good') {
+    lines.push({ kind: 'pedigree', html: `母父${dam.name}: ${race.surface}${bucketLabel}で得意傾向(+${notesPct1(dam.diff)}pt, n=${dam.n})` });
+  }
+  const vs = h.ped && h.ped.venue_sire, vd = h.ped && h.ped.venue_damsire;
+  if (vs && sire) {
+    lines.push({ kind: 'venue', html: `父${sire.name}: ${race.venue}${race.distance}mで自己平均を大きく上回る` +
+      `(${notesPctRaw(vs.venue_t3r)}% / 全体${notesPctRaw(vs.overall_t3r)}%, n=${vs.n})` });
+  }
+  if (vd && dam) {
+    lines.push({ kind: 'venue', html: `母父${dam.name}: ${race.venue}${race.distance}mで自己平均を大きく上回る` +
+      `(${notesPctRaw(vd.venue_t3r)}% / 全体${notesPctRaw(vd.overall_t3r)}%, n=${vd.n})` });
+  }
+  const trn = h.trn;
+  if (trn && (trn.status === 'sharp' || trn.status === 'good') && trn.best) {
+    const kindLabel = NOTES_KIND_LABEL[trn.best.kind] || trn.best.kind;
+    const suffix = trn.status === 'sharp' ? '基準内・加速' : '基準内';
+    lines.push({ kind: 'training', html: `${fmtMD(trn.best.date)} ${trn.best.venue || ''}${kindLabel} ${trn.best.lap2}→${trn.best.lap1} ${suffix}` });
+  }
+  if (h.paper && (h.paper.grade === 'A' || h.paper.grade === 'B')) {
+    lines.push({ kind: 'newspaper', html: `新聞評価${h.paper.grade}「${escapeHtml(h.paper.comment)}」`, src: 'デイリースポーツ(netkeiba)' });
+  }
+  const form = h.form || [];
+  const finishes = form.map(f => f.finish).filter(f => f != null);
+  if (finishes.length >= 2 && finishes[0] <= 3 && finishes[1] <= 3) {
+    lines.push({ kind: 'form', html: '近2走とも3着以内' });
+  } else if (finishes.length && finishes[0] === 1) {
+    lines.push({ kind: 'form', html: '前走1着' });
+  }
+  return lines;
+}
+
+function notesReasonsHtml(lines) {
+  return lines.map(r => `<div class="notes-reason"><span class="notes-k" title="${NOTES_KIND_FULL[r.kind]}">${NOTES_KIND_ICON[r.kind]}</span>` +
+    `<span>${r.html}${r.src ? `<span class="notes-src">${r.src}</span>` : ''}</span></div>`).join('');
+}
+
+// 脚質はpace_data.json側に同日付・同race_idのレースがあれば流用する(無ければ省略、§4.2)
+function notesStyleTagFor(race, num) {
+  if (!paceData || !paceData.races || paceData.date !== notesData.date) return '';
+  const pr = paceData.races.find(r => r.race_id === race.race_id);
+  const h = pr && pr.horses && pr.horses.find(x => x.num === num);
+  if (!h || !h.style) return '';
+  return `<span class="style-tag ${STYLE_CLASS_PACE[h.style] || 'style-chutan'}">${h.style}</span>`;
+}
+
+function pedGlyph(entry, who) {
+  const badge = entry && entry.badge;
+  const cls = { good: 'g-up', normal: 'g-flat', weak: 'g-down', thin: 'g-dot', none: 'g-dot' }[badge] || 'g-dot';
+  const label = `${who}: ${NOTES_PED_LABEL[badge] || 'データなし'}`;
+  return `<i class="g ${cls}" title="${label}" aria-label="${label}"></i>`;
+}
+
+function trnGlyph(trn) {
+  const status = (trn && trn.status) || 'none';
+  const cls = { sharp: 'g-sharp', good: 'g-good', normal: 'g-normal', light: 'g-light', none: 'g-none' }[status] || 'g-none';
+  const label = `調教: ${NOTES_TRN_LABEL[status] || 'データなし'}`;
+  return `<i class="g ${cls}" title="${label}" aria-label="${label}"></i>`;
+}
+
+function paperGlyph(paper) {
+  if (!paper || !paper.grade) return '';
+  return `<span class="g-paper g-paper-${paper.grade}" title="新聞評価${paper.grade}" aria-label="新聞評価${paper.grade}">${paper.grade}</span>`;
+}
+
+// 近3走セル: finish<=3は<b>強調、データなしは'—'、3件目はrunクラス(狭幅で非表示対象)、
+// 近走が1件も無く「初出走」フラグが立っている馬はその旨を表示する
+function notesFormCells(h) {
+  const form = h.form || [];
+  if (!form.length) {
+    return (h.flags || []).includes('初出走') ? '<span style="font-size:10px">初出走</span>' : '—';
+  }
+  const parts = [0, 1, 2].map(i => {
+    const f = form[i];
+    let inner = '—';
+    if (f && f.finish != null) {
+      const n = Math.round(f.finish);
+      inner = n <= 3 ? `<b>${n}</b>` : String(n);
+    }
+    return i === 2 ? `<span class="run3">${inner}</span>` : inner;
+  });
+  return parts.join('-');
+}
+
+function notesLegendHtml() {
+  return `<div class="notes-legend">
+    <span><i class="g g-up"></i>得意</span><span><i class="g g-flat"></i>平均</span><span><i class="g g-down"></i>苦手</span><span><i class="g g-dot"></i>データ薄</span>
+    <span class="sep">|</span>
+    <span><i class="g g-sharp"></i>鋭い</span><span><i class="g g-good"></i>良好</span><span><i class="g g-normal"></i>標準</span><span><i class="g g-light"></i>軽め</span>
+    <span class="sep">|</span><span>新聞 A/B/C(新馬のみ)</span>
+  </div>`;
+}
+
+function notesPickHtml(race, pick) {
+  const h = (race.horses || []).find(x => x.num === pick.num);
+  if (!h) return '';
+  const styleTag = notesStyleTagFor(race, h.num);
+  const tagHtml = pick.tag ? `<span class="notes-tag">${NOTES_TAG_LABEL[pick.tag] || ''}</span>` : '';
+  const popBits = [];
+  if (h.pop_at_gen != null) popBits.push(`前夜${h.pop_at_gen}人気`);
+  if (h.odds_at_gen != null) popBits.push(`${h.odds_at_gen}倍`);
+  const reasons = notesReasonLines(race, h);
+  return `<div class="notes-pick" role="button" tabindex="0" onclick="openHorseSheet('${race.race_id}', ${h.num})"
+      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openHorseSheet('${race.race_id}', ${h.num});}">
+    <span class="wk wk${h.waku}">${h.num}</span>
+    <div class="notes-pick-head">
+      <span class="notes-pick-name">${h.name}</span>
+      ${styleTag}
+      ${tagHtml}
+      <span class="notes-pick-meta">${popBits.join(' ')}</span>
+    </div>
+    <div class="notes-reasons">${notesReasonsHtml(reasons)}</div>
+  </div>`;
+}
+
+function notesPicksHtml(race) {
+  const picks = race.picks || [];
+  if (!picks.length) return `<div class="notes-empty">${race.picks_note || '際立った注目馬なし(混戦)'}</div>`;
+  return picks.map(p => notesPickHtml(race, p)).join('');
+}
+
+function notesRowHtml(race, h, hasPaper) {
+  const flagsHtml = (h.flags || []).filter(f => f !== '初出走').map(f => `<span class="notes-flag">${f}</span>`).join('');
+  const isPick = (race.picks || []).some(p => p.num === h.num);
+  // code-review指摘#2: hasPaper=falseの時(新馬以外の全レース)はヘッダーが5列テンプレート
+  // (.notes-table.no-paper)になるため、行側も.notes-paper要素自体を出さず列数を一致させる
+  // (出すと空spanは今は見えないが、paperセルに将来padding/min-height等が付いた時に
+  // 行の下へ余計な高さが出る不具合になる)
+  const paperCell = hasPaper ? `<span class="notes-paper">${paperGlyph(h.paper)}</span>` : '';
+  return `<div class="notes-row ${isPick ? 'notes-row-pick' : ''}" role="button" tabindex="0"
+      onclick="openHorseSheet('${race.race_id}', ${h.num})"
+      onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openHorseSheet('${race.race_id}', ${h.num});}">
+    <span class="wk wk${h.waku}">${h.num}</span>
+    <span class="nm"><span class="nm-text">${h.name}</span>${flagsHtml}</span>
+    <span class="notes-ped">${pedGlyph(h.ped && h.ped.sire, '父')}${pedGlyph(h.ped && h.ped.damsire, '母父')}</span>
+    <span class="notes-trn">${trnGlyph(h.trn)}</span>
+    <span class="notes-form">${notesFormCells(h)}</span>
+    ${paperCell}
+  </div>`;
+}
+
+function notesTableHtml(race, hostId) {
+  const horses = (race.horses || []).slice().sort((a, b) => a.num - b.num);
+  const hasPaper = horses.some(h => h.paper);
+  const rows = horses.map(h => notesRowHtml(race, h, hasPaper)).join('');
+  const thPaper = hasPaper ? '<span>紙</span>' : '';
+  return `<div class="notes-table ${hasPaper ? '' : 'no-paper'}" id="notes-table-${hostId}">
+    <div class="notes-th"><span></span><span>馬</span><span>血統 父/母父</span><span>調教</span><span style="text-align:right">近3走</span>${thPaper}</div>
+    ${rows}
+  </div>`;
+}
+
+function notesFoldId(hostId) { return 'notes-fold-' + hostId; }
+
+// hostIdが'notes-card-'で始まる時=見どころタブ単体カード。そちらは注目馬ブロックを
+// fold外(常時表示)に出しているため、fold内は表のみにする(renderNotesCard参照、§2の
+// 2つの配置パターンをhostId命名規則で区別する実装判断)。それ以外(今日の予想/注目レース/
+// WIN5への埋め込み)は注目馬ブロック+表を1つのfoldにまとめる(§4.3)
+function renderNotesFold(rid, hostId, forceClosed, openOverride) {
+  const race = notesRaceById(rid);
+  if (!race) return '';
+  const standalone = hostId.indexOf('notes-card-') === 0;
+  const picks = race.picks || [];
+  let title, summary;
+  if (standalone) {
+    title = '全出走馬の材料';
+    summary = '血統・調教・近3走・新聞';
+  } else {
+    title = picks.length ? `出走馬の材料・注目${picks.length}頭` : '出走馬の材料';
+    summary = picks.length ? picks.map(p => circled(p.num) + p.name).join('・') : (race.picks_note || '際立った注目馬なし(混戦)');
+  }
+  const note = `<span class="info-link" role="button" tabindex="0" onclick="event.stopPropagation(); showInfo(event,'notes')">ⓘ</span>`;
+  return foldHtml({ id: notesFoldId(hostId), kind: 'notes', title, summary, note, raceId: rid, hostId, forceClosed, openOverride });
+}
+
+function renderNotesFoldBody(el, contentEl) {
+  const race = notesRaceById(el.dataset.raceId);
+  if (!race) { contentEl.innerHTML = '<div class="pace-note">データがありません</div>'; return; }
+  const hostId = el.dataset.hostId || '';
+  const standalone = hostId.indexOf('notes-card-') === 0;
+  const picksBlock = standalone ? '' : `<div class="notes-picks">
+      <div class="notes-sec-title">データ上の注目馬 <span class="info-link" role="button" tabindex="0" onclick="showInfo(event,'notes')">ⓘ</span></div>
+      ${notesPicksHtml(race)}
+    </div>`;
+  contentEl.innerHTML = picksBlock + notesLegendHtml() + notesTableHtml(race, hostId);
+}
+
+function renderNotesCard(race) {
+  const hostId = 'notes-card-' + race.race_id;
+  const started = notesRaceStarted(race);
+  const shinbaChip = race.is_shinba ? `<span class="pace-chip notes-shinba-chip ms-auto">新馬: AI予測対象外</span>` : '';
+  const picksBlock = `<div class="notes-picks">
+      <div class="notes-sec-title">データ上の注目馬 <span class="info-link" role="button" tabindex="0" onclick="showInfo(event,'notes')">ⓘ</span></div>
+      ${notesPicksHtml(race)}
+    </div>`;
+  const fold = renderNotesFold(race.race_id, hostId, started);
+  return `
+  <div class="pace-card notes-card ${started ? 'pace-card-started' : ''}">
+    <div class="pace-card-head">
+      <span class="venue-badge">${race.venue}</span>
+      <div style="min-width:0">
+        <div class="fw-bold" style="font-size:14px">${race.rno}R ${race.rname}</div>
+        <div class="pace-note">${race.start_time ? (started ? `<span style="opacity:.6">${race.start_time}発走済</span>・` : `${race.start_time}発走・`) : ''}${race.surface}${race.distance}m・${race.n_horses}頭</div>
+      </div>
+      ${shinbaChip}
+    </div>
+    <div class="pace-body">
+      ${picksBlock}
+      ${fold}
+    </div>
+  </div>`;
+}
+
+function renderNotesTab() {
+  const c = document.getElementById('notes-container');
+  if (!c) return;
+  if (!notesData || !notesData.races || !notesData.races.length) {
+    c.innerHTML = '<div class="text-secondary py-5 text-center">見どころデータを読み込めませんでした</div>';
+    return;
+  }
+  const venues = [...new Set(notesData.races.map(r => r.venue))].sort((a, b) => a.localeCompare(b, 'ja'));
+  if (notesVenueFilter !== 'all' && !venues.includes(notesVenueFilter)) notesVenueFilter = 'all';
+  const races = notesData.races
+    .filter(r => notesVenueFilter === 'all' || r.venue === notesVenueFilter)
+    .slice()
+    .sort((a, b) => {
+      const sa = notesRaceStarted(a), sb = notesRaceStarted(b);
+      if (sa !== sb) return sa ? 1 : -1;
+      return a.venue === b.venue ? a.rno - b.rno : a.venue.localeCompare(b.venue, 'ja');
+    });
+  const venueTabs = ['all', ...venues].map(v =>
+    `<button class="track-pill ${v === notesVenueFilter ? 'active' : ''}" onclick="setNotesVenueFilter('${v}')">${v === 'all' ? 'すべて' : v}</button>`
+  ).join('');
+  let html = `
+    <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+      <span class="fw-bold" style="font-size:15px">見どころ</span>
+      <span class="pace-chip">${notesData.date}</span>
+      <span class="pace-chip">${races.length}レース</span>
+      <span class="pace-note ms-auto" style="cursor:pointer" onclick="showInfo(event,'notes')">集計基準について <span style="opacity:.7">ⓘ</span></span>
+    </div>
+    <div class="track-seg mb-3" style="margin-left:0">${venueTabs}</div>
+    <div class="d-flex gap-2 flex-wrap mb-2">
+      <span class="pace-chip" style="cursor:pointer" onclick="showInfo(event,'notice')">観戦の参考情報です・買い目ではありません <span style="opacity:.7">ⓘ</span></span>
+      <span class="pace-chip" style="cursor:pointer" onclick="showInfo(event,'notes')">的中率・収益性は未検証 <span style="opacity:.7">ⓘ</span></span>
+    </div>
+    <div class="pace-note mb-3">${notesFreshnessText(notesData.sources)}</div>`;
+  html += races.map(r => renderNotesCard(r)).join('');
+  c.innerHTML = html;
+  initFolds(c);
+}
+
+// ── 馬詳細シート(2026-10-11追加) ──────────────────────────────────────────────
+// #raceJumpPanelと同じボトムシートパターンにスライド遷移を加えた共通部品。見どころタブの
+// 行/ピック、他タブに埋め込まれたnotes foldの行/ピックの両方からopenHorseSheet()で開く
+let hsEscHandler = null;
+
+function openHorseSheet(raceId, num) {
+  const race = (notesData && notesData.races && notesData.races.find(r => r.race_id === raceId)) || null;
+  if (!race) return;
+  const h = (race.horses || []).find(x => x.num === Number(num));
+  if (!h) return;
+  hideInfo();
+  const { head, body } = horseSheetHtml(race, h);
+  document.getElementById('hsHead').innerHTML = head;
+  document.getElementById('hsBody').innerHTML = body;
+  const sheet = document.getElementById('horseSheet');
+  if (!sheet) return;
+  sheet.classList.add('show');
+  document.body.style.overflow = 'hidden';
+  hsEscHandler = (e) => { if (e.key === 'Escape') closeHorseSheet(); };
+  document.addEventListener('keydown', hsEscHandler);
+}
+
+function closeHorseSheet() {
+  const sheet = document.getElementById('horseSheet');
+  if (sheet) sheet.classList.remove('show');
+  document.body.style.overflow = '';
+  if (hsEscHandler) { document.removeEventListener('keydown', hsEscHandler); hsEscHandler = null; }
+}
+
+function horseSheetHtml(race, h) {
+  const sub = [`${h.sex || ''}${h.age != null ? h.age : ''}`, h.jockey, h.trainer].filter(Boolean).join('・');
+  const popBits = [];
+  if (h.pop_at_gen != null) popBits.push(`前夜${h.pop_at_gen}人気`);
+  if (h.odds_at_gen != null) popBits.push(`${h.odds_at_gen}倍`);
+  const head = `
+    <span class="wk wk${h.waku}">${h.num}</span>
+    <div class="hs-title">
+      <div class="hs-name" id="hsName">${h.name}</div>
+      <div class="hs-sub">${sub}${popBits.length ? ' / ' + popBits.join(' ') : ''}</div>
+    </div>
+    <button class="hs-close" type="button" onclick="closeHorseSheet()" aria-label="閉じる">×</button>`;
+
+  const reasons = notesReasonLines(race, h);
+  const pick = (race.picks || []).find(p => p.num === h.num);
+  const reasonsSec = reasons.length ? `
+    <div class="hs-sec">
+      <div class="hs-sec-title">注目理由${pick && pick.tag ? ` <span class="notes-tag">${NOTES_TAG_LABEL[pick.tag] || ''}</span>` : ''}</div>
+      <div class="notes-reasons">${notesReasonsHtml(reasons)}</div>
+    </div>` : '';
+
+  const sire = h.ped && h.ped.sire, dam = h.ped && h.ped.damsire;
+  const vs = h.ped && h.ped.venue_sire, vd = h.ped && h.ped.venue_damsire;
+  const pedRows = [];
+  if (sire) pedRows.push(`<span class="k">父</span><span class="v">${pedGlyph(sire, '父')}${sire.name || ''}` +
+    `<span class="num">${NOTES_PED_LABEL[sire.badge] || ''}${sire.diff != null ? ' ' + notesSignedPct1(sire.diff) + 'pt' : ''} (n=${sire.n != null ? sire.n : '-'})</span></span>`);
+  if (dam) pedRows.push(`<span class="k">母父</span><span class="v">${pedGlyph(dam, '母父')}${dam.name || ''}` +
+    `<span class="num">${NOTES_PED_LABEL[dam.badge] || ''}${dam.diff != null ? ' ' + notesSignedPct1(dam.diff) + 'pt' : ''} (n=${dam.n != null ? dam.n : '-'})</span></span>`);
+  if (vs) pedRows.push(`<span class="k">舞台</span><span class="v">${race.venue}${race.distance}m: 複勝率${notesPctRaw(vs.venue_t3r)}%(全体${notesPctRaw(vs.overall_t3r)}%, n=${vs.n})</span>`);
+  if (vd) pedRows.push(`<span class="k">舞台</span><span class="v">${race.venue}${race.distance}m: 複勝率${notesPctRaw(vd.venue_t3r)}%(全体${notesPctRaw(vd.overall_t3r)}%, n=${vd.n})</span>`);
+  const pedSec = `
+    <div class="hs-sec">
+      <div class="hs-sec-title">血統適性</div>
+      <div class="hs-kv">${pedRows.join('') || '<span class="k"></span><span class="v text-secondary">データなし</span>'}</div>
+      <div class="hs-foot">芝/ダ×距離帯(400m刻み)の産駒複勝率を同条件平均と比較。n&lt;30は参考値。</div>
+    </div>`;
+
+  const trn = h.trn || {};
+  const trnLog = (trn.log || []).map(entry => {
+    const [date, kind, lap2, lap1] = entry;
+    const isBest = trn.best && trn.best.date === date && trn.best.kind === kind;
+    const acc = (lap1 != null && lap2 != null && lap1 < lap2) ? '↗' : '';
+    return `<div class="hs-trn-row ${isBest ? 'best' : ''}">
+      <span>${fmtMD(date)}</span><span>${NOTES_KIND_LABEL[kind] || kind}</span>
+      <span class="lap">${lap2}→${lap1}</span><span class="acc">${acc}</span>
+    </div>`;
+  }).join('');
+  const trnSec = `
+    <div class="hs-sec">
+      <div class="hs-sec-title">調教(直近14日・時計を出した本) ${NOTES_TRN_LABEL[trn.status] || 'データなし'}</div>
+      ${trnLog || '<div class="pace-note">直近14日の調教データがありません</div>'}
+      <div class="hs-foot">坂路12.0秒/ウッド11.5秒未満を「基準内」、最終1Fが前の1Fより速ければ「加速」。</div>
+    </div>`;
+
+  const form = h.form || [];
+  const formRows = form.length ? form.map(f => `
+    <div class="hs-form-row">
+      <span class="d">${fmtMD(f.date)}</span>
+      <span class="r">${f.venue || ''}${f.rno != null ? f.rno + 'R' : ''} ${f.rname || ''} <small>${f.surface || ''}${f.distance || ''} ${f.cond || ''}</small></span>
+      <span class="f">${f.finish != null ? Math.round(f.finish) + '着' : '—'}<small>${f.n != null ? ' /' + f.n + '頭' : ''}${f.pop != null ? ' ' + f.pop + '人気' : ''}${f.odds != null ? ' ' + f.odds + '倍' : ''}${f.margin != null ? ' ' + f.margin : ''}</small></span>
+    </div>`).join('') : '<div class="pace-note">初出走(過去走なし)</div>';
+  const formSec = `<div class="hs-sec"><div class="hs-sec-title">近3走</div>${formRows}</div>`;
+
+  const paperSec = h.paper ? `
+    <div class="hs-sec">
+      <div class="hs-sec-title">新聞評価</div>
+      <div class="hs-paper">${paperGlyph(h.paper)}<span class="hs-paper-comment">${escapeHtml(h.paper.comment)}</span></div>
+      <div class="hs-foot">出典: netkeiba「評価のみ」(デイリースポーツ提供)。新馬戦のみ提供されています。</div>
+    </div>` : '';
+
+  const otherFlags = (h.flags || []).filter(f => f !== '初出走');
+  const flagsSec = otherFlags.length ? `
+    <div class="hs-sec">
+      <div class="hs-sec-title">メモ</div>
+      <div class="d-flex gap-2 flex-wrap">${otherFlags.map(f => `<span class="pace-chip">${f}</span>`).join('')}</div>
+    </div>` : '';
+
+  const body = `${reasonsSec}${pedSec}${trnSec}${formSec}${paperSec}${flagsSec}
+    <div class="hs-foot" style="padding:12px 0 2px">観戦の参考情報です・買い目ではありません。的中率・収益性は検証していません。
+      <span class="info-link" role="button" tabindex="0" onclick="showInfo(event,'notes')">ⓘ</span></div>`;
+  return { head, body };
 }
 
 // ══ コース一覧タブ (2026-09-23追加、S7) ══════════════════════════════════════════
@@ -1354,7 +2036,7 @@ async function loadPaceTab() {
   if (paceLoaded) return;
   const c = document.getElementById('pace-container');
   try {
-    await Promise.all([fetchPaceData(), loadMc123Data()]);
+    await Promise.all([fetchPaceData(), loadMc123Data(), loadNotesData().catch(() => {})]);
     paceLoaded = true;
     renderPaceTab();
   } catch(e) {
@@ -1814,6 +2496,10 @@ function renderPaceCard(rid, hostId, opts) {
     ? mc123Data.races.find(r => r.race_id === rid) : null;
   const mc123Fold = mc123Race ? renderMc123Fold(rid, hostId, track, started, prevFold.mc123) : '';
   const formationFold = renderFormationFold(rid, hostId, track, started, prevFold.formation);
+  // 見どころ(血統・調教・近況の材料、2026-10-11追加)。notesData側に日付一致・同一race_idの
+  // レースがある時だけ表示する(notesRaceFor内で安全側判定、§5.2)
+  const notesRace = notesRaceFor(rid);
+  const notesFold = notesRace ? renderNotesFold(rid, hostId, started, prevFold.notes) : '';
 
   // 参考(過去傾向)チップ: 旧実装は文章1〜2文をベタ書きしていたが、短いチップ+ℹに変更
   // (12人委員会承認、2026-08-13改訂のロジック自体は変更なし)
@@ -1856,6 +2542,7 @@ function renderPaceCard(rid, hostId, opts) {
       <div class="pace-comment">${p.comment || race.comment || ''}</div>
       ${refChipsHtml}
       ${formationFold}
+      ${notesFold}
       ${accDetailWrap}
     </div>
   </div>`;

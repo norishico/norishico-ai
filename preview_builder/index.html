@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>予想ビルダー(試作)</title>
+<style>
+:root { --bg:#fff; --fg:#18181b; --muted:#71717a; --card:#f4f4f5; --line:#d4d4d8; --accent:#e8865a; --ok:#0d9488; --warn:#b45309; }
+@media (prefers-color-scheme: dark) { :root { --bg:#111113; --fg:#f4f4f5; --muted:#a1a1aa; --card:#1c1c1f; --line:#3f3f46; --ok:#2dd4bf; --warn:#facc15; } }
+* { box-sizing:border-box; }
+body { margin:0; padding:12px 12px 80px; background:var(--bg); color:var(--fg); font:14px/1.55 system-ui,"Hiragino Sans","Yu Gothic",sans-serif; }
+.wrap { max-width:420px; margin:0 auto; }
+h1 { font-size:16px; margin:0; } .sub { color:var(--muted); font-size:12px; margin:2px 0 10px; }
+.badge { display:inline-block; font-size:10px; background:var(--accent); color:#fff; border-radius:4px; padding:0 6px; margin-left:6px; vertical-align:middle; }
+.steps { display:flex; gap:4px; margin:10px 0; }
+.stepbtn { flex:1; border:1px solid var(--line); background:var(--card); color:var(--muted); border-radius:8px; padding:6px 0; font-size:12px; cursor:pointer; text-align:center; }
+.stepbtn[aria-current="true"] { background:var(--fg); color:var(--bg); font-weight:700; border-color:var(--fg); }
+.stepbtn.done::after { content:" ✓"; color:var(--ok); }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; margin-bottom:12px; }
+.card h2 { font-size:14px; margin:0 0 8px; }
+.note { font-size:11px; color:var(--muted); }
+.bars { display:flex; height:22px; border-radius:6px; overflow:hidden; margin:6px 0; font-size:11px; color:#fff; }
+.bars div { display:flex; align-items:center; justify-content:center; min-width:0; }
+.bH { background:#dc2626; } .bM { background:#71717a; } .bS { background:#2563eb; }
+.choices { display:flex; gap:6px; margin-top:8px; }
+.choice { flex:1; border:2px solid var(--line); background:var(--bg); color:var(--fg); border-radius:10px; padding:10px 0; font-size:14px; cursor:pointer; text-align:center; }
+.choice small { display:block; font-size:10px; color:var(--muted); }
+.choice[aria-pressed="true"] { border-color:var(--accent); background:var(--accent); color:#fff; font-weight:700; }
+.choice[aria-pressed="true"] small { color:#fff; }
+.ai { font-size:12px; margin-top:6px; } .ai b { color:var(--accent); }
+.tabs { display:flex; border-bottom:1px solid var(--line); margin:10px 0 0; }
+.tab { flex:1; border:1px solid var(--line); border-bottom:none; background:var(--card); color:var(--fg); border-radius:8px 8px 0 0; padding:5px 0; font-size:12px; cursor:pointer; }
+.tab small { display:block; font-size:10px; opacity:.7; }
+.tab[aria-selected="true"] { background:var(--fg); color:var(--bg); font-weight:700; }
+.fig { border:1px solid var(--line); border-top:none; position:relative; }
+.fignote { font-size:11px; color:var(--muted); border:1px dashed var(--line); border-radius:6px; padding:6px 8px; margin-top:6px; }
+table { width:100%; border-collapse:collapse; font-size:12px; }
+th { text-align:left; color:var(--muted); font-weight:500; font-size:10px; padding:2px 4px; }
+td { padding:6px 4px; border-top:1px solid var(--line); vertical-align:middle; }
+.num { display:inline-flex; width:22px; height:22px; border-radius:50%; align-items:center; justify-content:center; font-weight:700; font-size:12px; border:1.5px dashed var(--line); }
+.hn { font-weight:700; font-size:13px; } .hj { color:var(--muted); font-size:11px; }
+.mk { border:1px solid var(--line); background:var(--bg); color:var(--fg); border-radius:8px; width:40px; height:34px; font-size:16px; cursor:pointer; }
+.mk.on { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:700; }
+.fit { font-size:10px; border-radius:999px; padding:0 6px; border:1px solid var(--ok); color:var(--ok); white-space:nowrap; }
+.fit.no { border-color:var(--line); color:var(--muted); }
+.pick { font-size:11px; color:var(--fg); margin-top:3px; line-height:1.45; } .pick b { color:var(--accent); font-size:10px; border:1px solid var(--accent); border-radius:999px; padding:0 5px; margin-right:4px; }
+.fl { font-size:10px; color:var(--muted); margin-top:2px; }
+.rowmark { background:rgba(232,134,90,.10); }
+.btn { border:none; background:var(--accent); color:#fff; border-radius:10px; padding:12px; width:100%; font-size:14px; font-weight:700; cursor:pointer; }
+.btn.sec { background:var(--card); color:var(--fg); border:1px solid var(--line); }
+.nav { position:fixed; left:0; right:0; bottom:0; background:var(--bg); border-top:1px solid var(--line); padding:8px 12px; display:flex; gap:8px; max-width:444px; margin:0 auto; }
+.nav .btn { padding:10px; }
+.kv { display:flex; justify-content:space-between; padding:3px 0; font-size:13px; }
+.ev-pos { color:var(--ok); font-weight:700; } .ev-neg { color:var(--muted); }
+.warn { font-size:11px; color:var(--warn); border:1px solid var(--warn); border-radius:6px; padding:6px 8px; margin-top:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1><span id="rname"></span><span class="badge">試作</span></h1>
+  <div class="sub" id="rmeta"></div>
+  <div class="steps" id="steps"></div>
+  <div id="view"></div>
+</div>
+<div class="nav"><button class="btn sec" id="prev">戻る</button><button class="btn" id="next">次へ</button></div>
+<script src="formation_field.js"></script>
+<script>
+(function () {
+  const F = window.FormationField;
+  const $ = id => document.getElementById(id);
+  let D = null;
+  const KEY = 'yosou_builder_v1';
+  const MARKS = ['◎', '○', '▲', '△'];
+  const st = { step: 0, pace: null, track: '良・稍重', marks: {}, stage: null };   // marks: {num: '◎'}
+  const STEPS = ['① ペース', '② 隊列', '③ 印', '④ 買い目'];
+
+  function load() { try { const s = JSON.parse(localStorage.getItem(KEY + ':' + D.race.race_id)); if (s) { st.pace = s.pace; st.marks = s.marks || {}; st.track = s.track || st.track; } } catch (e) {} }
+  function save() { try { localStorage.setItem(KEY + ':' + D.race.race_id, JSON.stringify({ pace: st.pace, marks: st.marks, track: st.track })); } catch (e) {} }
+
+  function paceP() { const p = D.race.pace[st.track]; return { H: p.h, M: p.m, S: p.s }; }
+  function aiPace() { const p = paceP(); return Object.entries(p).sort((a, b) => b[1] - a[1])[0][0]; }
+  const PNAME = { H: 'ハイ', M: 'ミドル', S: 'スロー' };
+  function fit(h) {   // 展開適性の目安(単純ルール。芝の一般論であって検証済みの優位ではない)
+    if (!st.pace || st.pace === 'M') return null;
+    const front = h.style === '逃げ' || h.style === '先行';
+    if (st.pace === 'S') return front;
+    return !front;
+  }
+  const marked = m => D.horses.filter(h => st.marks[h.num] === m);
+  const mcOf = h => h.mc && h.mc[st.track] ? h.mc[st.track] : null;
+
+  function viewPace() {
+    const p = paceP(), a = aiPace();
+    const pct = v => Math.round(v * 100);
+    const r = D.race;
+    return `<div class="card"><h2>このレース、ペースはどうなる？</h2>
+      <div class="note">AIの見立て(展開シミュレーター5,000回)</div>
+      <div class="bars"><div class="bH" style="flex:${p.H}">${p.H >= .08 ? 'ハイ ' + pct(p.H) + '%' : ''}</div><div class="bM" style="flex:${p.M}">ミドル ${pct(p.M)}%</div><div class="bS" style="flex:${p.S}">スロー ${pct(p.S)}%</div></div>
+      <div class="ai">AIの本命ペース: <b>${PNAME[a]}</b> / 逃げ馬 <b>${r.nige_count}頭</b> / 先行 ${D.horses.filter(h => h.style === '先行').length}頭</div>
+      <div class="note" style="margin-top:4px">${(r.pace[st.track] && r.pace[st.track].comment) || ''}</div>
+      <div style="margin-top:12px;font-weight:700">のりおさんの見立ては？</div>
+      <div class="choices">${['H', 'M', 'S'].map(k => `<button class="choice" data-pace="${k}" aria-pressed="${st.pace === k}">${PNAME[k]}<small>${k === 'H' ? '差し・追込向き' : k === 'S' ? '逃げ・先行向き' : '平均的'}</small></button>`).join('')}</div>
+      <div class="note" style="margin-top:8px">馬場: ${['良・稍重', '重', '不良'].map(t => `<a href="#" data-track="${t}" style="margin-right:8px;${t === st.track ? 'font-weight:700;color:var(--accent)' : 'color:var(--muted)'}">${t}</a>`).join('')}</div>
+    </div>`;
+  }
+
+  function viewFormation() {
+    const tabs = F.stageTabs(D.race);
+    if (!tabs.some(t => t.key === st.stage)) st.stage = tabs[tabs.length - 1].key;
+    return `<div class="card"><h2>隊列の目安（${PNAME[st.pace] || 'ペース未選択'}想定で見る）</h2>
+      <div class="tabs">${tabs.map(t => `<button class="tab" data-stage="${t.key}" aria-selected="${t.key === st.stage}">${t.label}${t.m != null ? `<small>約${t.m}m</small>` : ''}</button>`).join('')}</div>
+      <div class="fig" id="fig">${F.fieldSvg(D.race, st.track, st.stage)}</div>
+      <div class="fignote">※ AIによる<b>推定</b>です。脚質の推定的中率は約45%、内外は枠と脚質からの目安です。馬の丸をタップすると詳細が出ます。</div>
+      <div class="note" style="margin-top:6px">逃げ馬は「${D.horses.filter(h => h.style === '逃げ').map(h => h.num + ' ' + h.name).join('、')}」。単騎で逃げられるかを、馬群の先頭付近で確認してみてください。</div>
+    </div>`;
+  }
+
+  function viewMarks() {
+    const rows = D.horses.map(h => {
+      const f = fit(h), m = st.marks[h.num];
+      const mc = mcOf(h);
+      return `<tr class="${m ? 'rowmark' : ''}"><td><span class="num">${h.num}</span></td>
+        <td><div class="hn">${h.name}</div><div class="hj">${h.jockey} ・ ${h.style}${f === true ? ' <span class="fit">展開向く</span>' : f === false ? ' <span class="fit no">展開不向き</span>' : ''}</div>${h.pick ? `<div class="pick"><b>見どころ</b>${h.pick.join(' / ')}</div>` : (h.flags && h.flags.length ? `<div class="fl">${h.flags.join('・')}</div>` : '')}</td>
+        <td style="text-align:right">${h.odds != null ? h.odds.toFixed(1) : '-'}<div class="hj">${h.pop != null ? h.pop + '人気' : ''}</div></td>
+        <td style="text-align:right">${mc ? Math.round(mc.p1 * 100) + '%' : '-'}<div class="hj">AI勝率</div></td>
+        <td><button class="mk ${m ? 'on' : ''}" data-mark="${h.num}">${m || '＋'}</button></td></tr>`;
+    }).join('');
+    return `<div class="card"><h2>印を付ける（${PNAME[st.pace] || '—'}想定）</h2>
+      <div class="note">右のボタンをタップするたびに ◎→○→▲→△→なし と切り替わります（◎○▲は1頭ずつ）。「展開向く」は選んだペースへの単純な目安で、検証済みの優位ではありません。</div>
+      <table><thead><tr><th></th><th>馬 / 騎手・脚質</th><th style="text-align:right">単勝・人気</th><th style="text-align:right">AI勝率</th><th></th></tr></thead><tbody>${rows}</tbody></table>
+    </div>`;
+  }
+
+  function viewBets() {
+    const honmei = marked('◎')[0];
+    if (!honmei) return `<div class="card"><h2>買い目</h2><div class="note">先に③で◎を付けてください。</div></div>`;
+    const lines = ['◎', '○', '▲', '△'].flatMap(m => marked(m).map(h => ({ m, h })));
+    const rows = lines.map(({ m, h }) => {
+      const mc = mcOf(h); if (!mc || h.odds == null) return `<tr><td>${m}</td><td>${h.num} ${h.name}</td><td colspan="3" class="note">データなし</td></tr>`;
+      const be = 1 / mc.p1, ev = mc.p1 * h.odds;
+      return `<tr><td style="font-weight:700">${m}</td><td><div class="hn">${h.num} ${h.name}</div><div class="hj">オッズ ${h.odds.toFixed(1)}倍</div></td>
+        <td style="text-align:right">${be.toFixed(1)}倍<div class="hj">損益分岐</div></td>
+        <td style="text-align:right" class="${ev >= 1 ? 'ev-pos' : 'ev-neg'}">${ev.toFixed(2)}<div class="hj">期待値</div></td></tr>`;
+    }).join('');
+    const summary = lines.map(({ m, h }) => m + h.num + ' ' + h.name).join(' / ');
+    return `<div class="card"><h2>あなたの予想</h2>
+      <div class="kv"><span>ペース</span><b>${PNAME[st.pace] || '未選択'}（AIは${PNAME[aiPace()]}）</b></div>
+      <div class="kv"><span>印</span><b style="text-align:right;font-size:12px">${summary || '—'}</b></div></div>
+      <div class="card"><h2>単勝で見ると</h2>
+      <table><thead><tr><th></th><th>馬</th><th style="text-align:right">損益分岐</th><th style="text-align:right">期待値</th></tr></thead><tbody>${rows}</tbody></table>
+      <div class="note" style="margin-top:6px">損益分岐=1÷AI勝率、期待値=AI勝率×単勝オッズ(オッズは取得時点)。</div>
+      <div class="warn">⚠ これは買い目の推奨ではありません。過去5年の検証では、この期待値が1を超える馬を買い続けても収支はプラスになりませんでした。AI勝率は人気薄で低め・人気馬で高めに出る癖があります。オッズは発走まで変動します。</div></div>
+      <div class="card"><button class="btn" id="copy">予想をテキストでコピー</button><div class="note" id="copied" style="margin-top:6px"></div>
+      <button class="btn sec" id="reset" style="margin-top:8px">やり直す</button></div>`;
+  }
+
+  function render() {
+    $('steps').innerHTML = STEPS.map((s, i) => `<button class="stepbtn ${i < st.step ? 'done' : ''}" data-step="${i}" aria-current="${i === st.step}">${s}</button>`).join('');
+    $('view').innerHTML = [viewPace, viewFormation, viewMarks, viewBets][st.step]();
+    $('prev').style.visibility = st.step === 0 ? 'hidden' : 'visible';
+    $('next').style.display = st.step === STEPS.length - 1 ? 'none' : 'block';
+    $('next').disabled = false;
+    if (st.step === 1) F.bindTap($('fig'), () => ({ race: D.race, track: st.track, stage: st.stage }));
+    save();
+  }
+
+  document.addEventListener('click', e => {
+    const t = e.target;
+    const c = t.closest('[data-pace]'); if (c) { st.pace = c.dataset.pace; render(); return; }
+    const tr = t.closest('[data-track]'); if (tr) { e.preventDefault(); st.track = tr.dataset.track; render(); return; }
+    const sg = t.closest('[data-stage]'); if (sg) { st.stage = sg.dataset.stage; render(); return; }
+    const sp = t.closest('[data-step]'); if (sp) { st.step = +sp.dataset.step; render(); return; }
+    const mk = t.closest('[data-mark]');
+    if (mk) {
+      const n = +mk.dataset.mark, cur = st.marks[n];
+      let idx = cur ? MARKS.indexOf(cur) + 1 : 0;
+      while (idx < MARKS.length && MARKS[idx] !== '△' && D.horses.some(h => h.num !== n && st.marks[h.num] === MARKS[idx])) idx++;
+      if (idx >= MARKS.length) delete st.marks[n]; else st.marks[n] = MARKS[idx];
+      render(); return;
+    }
+    if (t.id === 'copy') {
+      const lines = ['◎', '○', '▲', '△'].flatMap(m => marked(m).map(h => m + h.num + ' ' + h.name));
+      const txt = `${D.race_name}(東京11R ${D.start}発走) ペース:${PNAME[st.pace] || '未選択'}\n` + lines.join('\n');
+      (navigator.clipboard ? navigator.clipboard.writeText(txt) : Promise.reject()).then(() => { $('copied').textContent = 'コピーしました'; }).catch(() => { $('copied').textContent = txt; });
+      return;
+    }
+    if (t.id === 'reset') { st.pace = null; st.marks = {}; st.step = 0; render(); }
+  });
+  $('prev').onclick = () => { if (st.step > 0) { st.step--; render(); } };
+  $('next').onclick = () => { if (st.step < STEPS.length - 1) { st.step++; render(); } };
+
+  Promise.all([fetch('data.json').then(x => x.json()), fetch('course_positions_table.json').then(x => x.json()).catch(() => null)]).then(([d, tbl]) => {
+    D = d; F.setCourseTable(tbl);
+    $('rname').textContent = D.race_name;
+    $('rmeta').textContent = `東京11R ${D.race.surface}${D.race.distance}m ${D.race.n_horses}頭 ${D.start}発走 ／ オッズ取得 ${'10:51'}時点`;
+    load(); render();
+  }).catch(e => { $('view').textContent = '読込失敗: ' + e; });
+})();
+</script>
+</body>
+</html>

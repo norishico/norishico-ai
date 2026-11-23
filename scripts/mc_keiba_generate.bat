@@ -69,6 +69,12 @@ set RC_MC123=%ERRORLEVEL%
 echo [%date% %time%] mc123 forecast rc=%RC_MC123% >> "%LOGFILE%"
 if %RC_MC123% NEQ 0 set FAIL=1
 
+REM 2026-11-23: horse_notes.json (mi-dokoro tab) was never wired in and stayed stale since 10/12.
+REM Log only: failure here must not touch FAIL or block the deploy.
+echo [%date% %time%] horse notes start >> "%LOGFILE%"
+"%PYEXE%" -X utf8 generate_horse_notes.py %TODAY% >> "%LOGFILE%" 2>&1
+echo [%date% %time%] horse notes rc=%ERRORLEVEL% >> "%LOGFILE%"
+
 REM 2026-11-07: incremental race_laps fetch (past dates only, skips existing) so that the
 REM forward eval can compare pH/pM/pS with the realized pace. fetch_laps.py was manual-only
 REM and race_laps had silently stopped at 2026-06-28. Log only, never touches FAIL.

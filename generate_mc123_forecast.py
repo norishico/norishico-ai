@@ -223,6 +223,14 @@ def fetch_horses_for_mc123(conn, race_id, live_mode):
         FROM results WHERE race_id = ? AND ({finish_filter})
         ORDER BY (umaban IS NULL), umaban, horse_name
     """, (race_id,)).fetchall()
+    # 2026-11-28: 未確定でも出馬表から消えた馬は取消馬(DBのresultsに行が残るため馬番で除外)
+    if not has_confirmed:
+        _lv = _load_live_races().get(race_id)
+        _lu = {int(h["umaban"]) for h in (_lv or {}).get("horses", []) if h.get("umaban") and not h.get("scratched")}
+        if _lv and _lu and all(h.get("umaban") for h in _lv.get("horses", [])) and all(r[2] for r in rows) and len(_lu) < len(rows):
+            _keep = [r for r in rows if int(r[2]) in _lu]
+            n_scratched += len(rows) - len(_keep)
+            rows = _keep
     out = []
     numbers_estimated = False
     for hi, r in enumerate(rows):

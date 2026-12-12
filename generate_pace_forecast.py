@@ -186,6 +186,15 @@ def fetch_horses(conn, race_id):
         FROM results WHERE race_id = ? AND ({finish_filter})
         ORDER BY (umaban IS NULL), umaban, horse_name
     """, (race_id,)).fetchall()
+    # 2026-11-28: レース未確定でも、出馬表(this_week_races.json)から消えた馬は取消馬。
+    # DBのresultsには取消馬の行が残るため、馬番が出馬表に無い行を除外する(京都11R取消対応)。
+    if not has_confirmed:
+        _lv = _load_live_races().get(race_id)
+        _lu = {int(h["umaban"]) for h in (_lv or {}).get("horses", []) if h.get("umaban") and not h.get("scratched")}
+        if _lv and _lu and all(h.get("umaban") for h in _lv.get("horses", [])) and all(r[3] for r in rows) and len(_lu) < len(rows):
+            _keep = [r for r in rows if int(r[3]) in _lu]
+            n_scratched += len(rows) - len(_keep)
+            rows = _keep
     horses = []
     numbers_estimated = False
     for hi, r in enumerate(rows):

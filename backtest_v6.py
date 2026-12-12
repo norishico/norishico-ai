@@ -614,6 +614,18 @@ if __name__ == '__main__':
         c.execute("PRAGMA wal_checkpoint(TRUNCATE)")
         c.close()
     shutil.copy2(src_db, tmp_db)
+    if os.environ.get('PREVFIN_FIX') == '1':
+        # 検証用(2026-12-12): tmp DBのprev_finishを真の前走着順(馬名lag)に置換。本番DBは触らない
+        import pandas as _pd
+        _c = sqlite3.connect(tmp_db)
+        _df = _pd.read_sql("SELECT rowid AS rid, TRIM(horse_name) AS hn, date, race_id, finish FROM results", _c)
+        _df = _df.sort_values(['hn', 'date', 'race_id'])
+        _ok = _df['finish'].where(_df['finish'].notna() & (_df['finish'] < 90))
+        _df['pf'] = _ok.groupby(_df['hn']).transform(lambda x: x.ffill().shift(1))
+        _c.executemany("UPDATE results SET prev_finish=? WHERE rowid=?",
+                       [(None if _pd.isna(v) else float(v), int(r)) for r, v in zip(_df['rid'], _df['pf'])])
+        _c.commit(); _c.close()
+        print('[PREVFIN_FIX] prev_finishを真の前走着順に置換')
 
     print(f'\n{"="*55}')
     print(f'  backtest_v6 [ゼロベース再設計]  {year}年')

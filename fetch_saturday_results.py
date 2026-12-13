@@ -371,6 +371,19 @@ def update_db(conn, date_str, venue, race_num, race_info, dry_run=False):
             finish_updated += 1
 
     if not dry_run:
+        # 【2026-12-13追加】num_horses補完。2026-11-07以降の週末行はJV-Link由来の頭数が0のまま
+        # 残り(5週間未補完)、MC123のrfa_rank_z/低情報判定等(num_horses>1の過去走のみ使用)が
+        # 該当走を丸ごと落としていた(12/13予想の31%の馬に影響、最大20pt変化)。
+        # 着順確定行数で近似(正常日との照合で96%一致、残りは±1頭)。0/NULLの行のみ更新する。
+        _exec_with_retry(
+            conn,
+            """UPDATE results
+               SET num_horses=(SELECT COUNT(*) FROM results r2
+                               WHERE r2.race_id=results.race_id AND r2.finish IS NOT NULL)
+               WHERE race_id=? AND COALESCE(num_horses,0)=0
+                 AND EXISTS (SELECT 1 FROM results r3 WHERE r3.race_id=? AND r3.finish IS NOT NULL)""",
+            (db_race_id, db_race_id)
+        )
         conn.commit()
     return finish_updated, finish_updated  # 後方互換のため2値返却
 

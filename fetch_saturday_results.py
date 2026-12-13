@@ -149,6 +149,23 @@ def _parse_time(time_str):
         return None
 
 
+_TC_MAP = {'稍重': '稍', '稍': '稍', '不良': '不', '不': '不', '重': '重', '良': '良'}
+
+
+def _parse_track_cond(text, exact=False):
+    """馬場状態テキスト→1文字表記(良/稍/重/不)。exact=Trueは全文一致のみ(Item04用)。"""
+    t = (text or '').strip()
+    if t in _TC_MAP:
+        return _TC_MAP[t]
+    if exact:
+        return ''
+    # RaceData01等: '/'区切りのトークンが馬場状態そのものの場合のみ採用(部分一致の誤爆防止)
+    for tok in re.split(r'[/\s]+', t):
+        if tok in _TC_MAP:
+            return _TC_MAP[tok]
+    return ''
+
+
 def fetch_result_sp(race_id):
     """netkeiba PC版結果ページをスクレイプ（枠番・タイム・着差・上がり3Fも取得）
     Returns: {
@@ -179,17 +196,16 @@ def fetch_result_sp(race_id):
 
     info = {'track_cond': '', 'horses': []}
 
-    # 馬場状態
+    # 馬場状態(DB主流の1文字表記 良/稍/重/不 で返す)
+    # 【2026-12-13修正】ページは1文字表記(例: Item04='稍')なのに、旧コードは2文字('稍重'/'不良')
+    # のみ検索していたため、稍・不の日は馬場状態が空のまま(11/7以降ダート67レースが欠損)。
     try:
-        for cls in ['Item04', 'RaceData02', 'RaceData01']:
+        for cls in ['Item04', 'RaceData01', 'RaceData02']:
             el = soup.find(class_=cls)
             if el:
-                text = el.get_text()
-                for tc in ['稍重', '重', '不良', '良']:
-                    if tc in text:
-                        info['track_cond'] = tc
-                        break
-                if info['track_cond']:
+                tc = _parse_track_cond(el.get_text(' ', strip=True), exact=(cls == 'Item04'))
+                if tc:
+                    info['track_cond'] = tc
                     break
     except Exception:
         pass
@@ -265,6 +281,20 @@ def fetch_result_sp(race_id):
                 except Exception:
                     pass
 
+            # 人気 cells[9] / 単勝オッズ cells[10] / 馬体重 cells[14] ("498(+2)")
+            popularity = odds = horse_weight = None
+            try:
+                if len(cells) > 9 and cells[9].get_text(strip=True).isdigit():
+                    popularity = int(cells[9].get_text(strip=True))
+                if len(cells) > 10:
+                    odds = float(cells[10].get_text(strip=True))
+            except Exception:
+                pass
+            if len(cells) > 14:
+                mw = re.match(r'^(\d{3,4})', cells[14].get_text(strip=True))
+                if mw:
+                    horse_weight = float(mw.group(1))
+
             # 通過順位 cells[12]: "3-3-2-2" or "2-2" 形式
             pos1 = pos2 = pos3 = pos4 = None
             if len(cells) > 12:
@@ -284,6 +314,7 @@ def fetch_result_sp(race_id):
                 'finish': finish, 'waku': waku, 'umaban': umaban, 'name': horse_name,
                 'time_sec': time_sec, 'margin': margin, 'last3f': last3f,
                 'pos1': pos1, 'pos2': pos2, 'pos3': pos3, 'pos4': pos4,
+                'popularity': popularity, 'odds': odds, 'horse_weight': horse_weight,
             })
 
     except Exception as e:
@@ -367,6 +398,18 @@ def update_db(conn, date_str, venue, race_num, race_info, dry_run=False):
             )
             if cur.rowcount > 0:
                 finish_updated += 1
+            # 【2026-12-13追加】odds/popularity/horse_weightもNULLの間だけ補完(JV-Link後勝ち)
+            if h.get('odds') is not None or h.get('popularity') is not None or h.get('horse_weight') is not None:
+                _exec_with_retry(
+                    conn,
+                    """UPDATE results
+                       SET odds=CASE WHEN odds IS NULL THEN ? ELSE odds END,
+                           popularity=CASE WHEN popularity IS NULL THEN ? ELSE popularity END,
+                           horse_weight=CASE WHEN horse_weight IS NULL THEN ? ELSE horse_weight END
+                       WHERE race_id=? AND TRIM(horse_name)=TRIM(?)
+                         AND (odds IS NULL OR popularity IS NULL OR horse_weight IS NULL)""",
+                    (h.get('odds'), h.get('popularity'), h.get('horse_weight'), db_race_id, h['name'])
+                )
         else:
             finish_updated += 1
 
@@ -446,7 +489,8 @@ LOOKBACK_DAYS = 16
 def check_date(conn, date_str):
     """指定日の(総件数, finish/umaban未確定件数)を返す。"""
     null_count = conn.execute(
-        "SELECT COUNT(*) FROM results WHERE date=? AND (finish IS NULL OR umaban IS NULL)",
+        """SELECT COUNT(*) FROM results WHERE date=? AND (finish IS NULL OR umaban IS NULL
+               OR (finish IS NOT NULL AND (odds IS NULL OR track_cond IS NULL OR COALESCE(num_horses,0)=0)))""",
         (date_str,)
     ).fetchone()[0]
     total_count = conn.execute(

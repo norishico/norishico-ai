@@ -111,21 +111,27 @@ def main():
         log(f'  targets: {len(targets)} unique horse_ids with NULL sire')
         new_count = 0
         fail_count = 0
+        err_streak = 0
         for i, hid in enumerate(targets, 1):
-            if hid in cache:
+            if cache.get(hid):
                 continue
+            # 失敗はキャッシュしない(次回再試行)。2026-12-20: 503をNoneで保存し永久欠落した
             try:
                 b = fetch_blood(hid)
-                cache[hid] = b
+                err_streak = 0
                 if b:
+                    cache[hid] = b
                     new_count += 1
                 else:
                     fail_count += 1
                     log(f'    [{i}/{len(targets)}] {hid}: parse fail')
             except Exception as e:
                 fail_count += 1
-                cache[hid] = None
+                err_streak += 1
                 log(f'    [{i}/{len(targets)}] {hid}: {e}')
+                if err_streak >= 10:
+                    log('  [WARN] 10 consecutive errors, stop fetching (retry next run)')
+                    break
             if i % 50 == 0:
                 save_cache(cache)
                 log(f'  progress: {i}/{len(targets)} new={new_count} fail={fail_count}')

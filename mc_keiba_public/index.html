@@ -387,6 +387,26 @@
   .odds-btn:disabled { opacity:.4; cursor:not-allowed; }
   /* WIN5タブ (2026-08-22追加、2026-09-06本命ブロック削除)。featured-card/featured-rank/
      featured-body/featured-headは注目レースタブと共用。「AI3着以内候補(MC123)」を表示する */
+  /* 2026-12-19: WIN5 選択UI(馬の選択→点数計算)+レース別タブ */
+  #win5-summary { position: sticky; top: var(--tabbar-h, 46px); z-index: 1020; margin-bottom: 10px; padding: 8px 12px;
+    border-radius: 10px; border:1px solid rgba(255,255,255,.15);
+    background: linear-gradient(rgba(255,255,255,.05), rgba(255,255,255,.05)), var(--tblr-body-bg, #111317); }
+  .win5-sum-legs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px; font-size:12px; }
+  .win5-sum-leg { padding:2px 8px; border-radius:6px; background:rgba(255,255,255,.07); color:var(--bs-secondary-color); }
+  .win5-sum-leg.on { background:rgba(129,140,248,.2); color:#fff; font-weight:700; }
+  .win5-sum-total { font-size:15px; font-weight:700; }
+  .win5-sum-total small { font-weight:400; font-size:11px; color:var(--bs-secondary-color); }
+  .win5-pick-row { display:flex; align-items:center; gap:8px; font-size:13px; padding:7px 8px; margin:0;
+    border-radius:6px; border-left:3px solid transparent; cursor:pointer; }
+  .win5-pick-row:active { background:rgba(255,255,255,.06); }
+  .win5-pick-row.sel { background:rgba(232,134,90,.16); border-left-color: var(--coral); }
+  .win5-pick-row.ai { border-left-color:#818cf8; }
+  .win5-pick-row input { width:18px; height:18px; flex-shrink:0; accent-color: var(--coral); }
+  .win5-pick-row .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; flex:1 1 auto; }
+  .win5-pick-row .pct { font-size:12px; font-weight:700; color:#818cf8; flex-shrink:0; }
+  .win5-pick-tools { display:flex; gap:8px; margin:6px 0; }
+  .win5-pick-tools button { font-size:11px; padding:4px 10px; border-radius:6px; background:rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.15); color:#fff; cursor:pointer; }
   .win5-pred-block { margin-top:10px; padding-top:10px; border-top:1px solid rgba(255,255,255,.06); }
   .win5-pred-label { font-size:11px; font-weight:700; color:var(--bs-secondary-color);
     text-transform:uppercase; letter-spacing:.4px; margin-bottom:6px; }
@@ -900,6 +920,15 @@ function switchTab(name) {
   if (name === 'coursetiers') loadCourseTiersTab();
 }
 
+// 固定タブバーの高さをCSS変数に反映(WIN5の合計点数バーがタブバーの直下に固定されるため)
+function syncTabBarH() {
+  const t = document.getElementById('tabBar');
+  if (t) document.documentElement.style.setProperty('--tabbar-h', t.offsetHeight + 'px');
+}
+window.addEventListener('resize', syncTabBarH);
+window.addEventListener('load', syncTabBarH);
+syncTabBarH();
+
 // ── 戻るボタン: 600px以上スクロールしたら表示 ──
 window.addEventListener('scroll', () => {
   document.getElementById('backToTop').classList.toggle('show', window.scrollY > 600);
@@ -1305,6 +1334,65 @@ async function openRaceDetailAndFetchOdds(raceId, ownerHostId, btn) {
 // 捏造せず「予想データなし」と明記する(のりお指摘、2026-08-22追加要望)。
 // v6.6本命(weekend_predictions.json)ブロックは2026-09-06にのりお要望で削除済み。
 let win5Data = null, win5Loaded = false;
+// 2026-12-19: 選択状態(leg番号 → 馬番配列)と表示中のleg('all' または leg番号)。localStorageに日付付きで保存
+let win5Sel = {}, win5Leg = 1;
+function win5SelKey() { return 'win5sel_' + ((win5Data && win5Data.date) || ''); }
+function win5LoadSel() {
+  try { win5Sel = JSON.parse(localStorage.getItem(win5SelKey()) || '{}') || {}; } catch (e) { win5Sel = {}; }
+}
+function win5SaveSel() { try { localStorage.setItem(win5SelKey(), JSON.stringify(win5Sel)); } catch (e) {} }
+// レースの全馬(MC123の全頭、複勝圏内率順)。突合できなければAI上位3頭のみ
+function win5RaceHorses(r) {
+  const m = (r.matched_mc123 && mc123Data && mc123Data.races)
+    ? mc123Data.races.find(x => x.venue === r.venue && x.rno === r.race_num) : null;
+  if (m && m.horses && m.horses.length) {
+    return m.horses.map(h => ({ num: h.num, waku: h.waku, name: h.name, style: h.style,
+        ptop3: ((h.patterns && (h.patterns[TRACKS[0]] || {})) || {}).ptop3 }))
+      .sort((a, b) => (b.ptop3 || 0) - (a.ptop3 || 0));
+  }
+  return (r.mc123_top3 || []).map(h => ({ num: h.num, waku: h.waku, name: h.name, style: h.style, ptop3: h.ptop3 }));
+}
+function win5SummaryHtml() {
+  const races = (win5Data && win5Data.races) || [];
+  let total = 1, done = true;
+  const legs = races.map(r => {
+    const n = (win5Sel[r.leg] || []).length;
+    total *= n; if (n === 0) done = false;
+    return `<span class="win5-sum-leg ${n ? 'on' : ''}">${r.leg} ${r.venue}${r.race_num}R: ${n}頭</span>`;
+  }).join('');
+  const totalHtml = done
+    ? `<span class="win5-sum-total">合計 ${total.toLocaleString()}点 <small>(100円なら ${(total * 100).toLocaleString()}円)</small></span>`
+    : `<span class="win5-sum-total" style="color:var(--bs-secondary-color)">各レース1頭以上選ぶと点数が出ます <small>(選択済み ${races.filter(r => (win5Sel[r.leg] || []).length).length}/${races.length}レース)</small></span>`;
+  return `<div class="win5-sum-legs">${legs}</div>${totalHtml}`;
+}
+function win5Refresh() {
+  const sm = document.getElementById('win5-summary'); if (sm) sm.innerHTML = win5SummaryHtml();
+  const st = document.getElementById('win5-strip'); if (st) st.innerHTML = win5StripInner();
+}
+function win5StripInner() {
+  const races = (win5Data && win5Data.races) || [];
+  const all = `<button class="race-chip ${win5Leg === 'all' ? 'active' : ''}" onclick="setWin5Leg('all')"><b>全R</b><small>${races.length}</small></button>`;
+  return all + races.map(r => {
+    const n = (win5Sel[r.leg] || []).length;
+    return `<button class="race-chip ${r.leg === win5Leg ? 'active' : ''}" onclick="setWin5Leg(${r.leg})"><b>${r.venue}${r.race_num}R</b><small>${r.leg}レース目${n ? '・' + n + '頭' : ''}</small></button>`;
+  }).join('');
+}
+function setWin5Leg(l) { win5Leg = l; renderWin5Tab(); window.scrollTo({top: 0}); }
+function win5Toggle(leg, num, el) {
+  const a = win5Sel[leg] || [];
+  const i = a.indexOf(num);
+  if (i >= 0) a.splice(i, 1); else a.push(num);
+  win5Sel[leg] = a;
+  win5SaveSel();
+  const row = el.closest('.win5-pick-row'); if (row) row.classList.toggle('sel', el.checked);
+  win5Refresh();
+}
+function win5PickTop(leg, n) {
+  const r = win5Data.races.find(x => x.leg === leg);
+  win5Sel[leg] = win5RaceHorses(r).slice(0, n).map(h => h.num);
+  win5SaveSel(); renderWin5Tab();
+}
+function win5Clear(leg) { win5Sel[leg] = []; win5SaveSel(); renderWin5Tab(); }
 
 async function loadWin5Tab() {
   if (win5Loaded) return;
@@ -1364,8 +1452,13 @@ function renderWin5Tab() {
       <span class="pace-chip">${win5Data.date || ''}</span>
       <span class="pace-chip">全${win5Data.n_races_target || races.length}レース</span>
     </div>`;
-  const cards = races.map(r => renderWin5Card(r)).join('');
-  c.innerHTML = header + notice + `<div class="featured-list">${cards}</div>`;
+  if (!win5Loaded || win5Sel.__date !== win5Data.date) { win5LoadSel(); win5Sel.__date = win5Data.date; }
+  if (win5Leg !== 'all' && !races.some(r => r.leg === win5Leg)) win5Leg = races[0].leg;
+  const shown = win5Leg === 'all' ? races : races.filter(r => r.leg === win5Leg);
+  const cards = shown.map(r => renderWin5Card(r)).join('');
+  c.innerHTML = header + `<div id="win5-summary">${win5SummaryHtml()}</div>` +
+    `<div class="race-strip mb-3" id="win5-strip">${win5StripInner()}</div>` + notice +
+    `<div class="featured-list">${cards}</div>`;
   initFolds(c);
 }
 
@@ -1377,19 +1470,25 @@ function renderWin5Card(r) {
   if (r.track_cond) detailBits.push(`馬場:${r.track_cond}`);
 
   let mc123Html;
-  if (r.matched_mc123 && r.mc123_top3 && r.mc123_top3.length) {
-    const rows = r.mc123_top3.map((h, i) => {
+  const _horses = win5RaceHorses(r);
+  if (_horses.length) {
+    const selNums = win5Sel[r.leg] || [];
+    const rows = _horses.map((h, i) => {
       const pct = h.ptop3 != null ? Math.round(h.ptop3 * 100) : null;
+      const on = selNums.includes(h.num);
       return `
-      <div class="win5-mc123-row ${i === 0 ? 'win5-mc123-top' : ''}">
-        <span class="win5-mc123-rank">${i + 1}</span>
+      <label class="win5-pick-row ${on ? 'sel' : ''} ${i < 3 ? 'ai' : ''}">
+        <input type="checkbox" ${on ? 'checked' : ''} onchange="win5Toggle(${r.leg}, ${h.num}, this)">
         <span class="wk wk${h.waku || ''}">${h.num != null ? h.num : '?'}</span>
         <span class="nm">${h.name || ''}</span>
         <span class="style-tag ${STYLE_CLASS_PACE[h.style] || 'style-chutan'}">${h.style || ''}</span>
-        <span class="win5-mc123-pct">${pct != null ? pct + '%' : ''}</span>
-      </div>`;
+        <span class="pct">${pct != null ? pct + '%' : ''}</span>
+      </label>`;
     }).join('');
-    mc123Html = `<div class="win5-mc123-list">${rows}</div>`;
+    mc123Html = `<div class="win5-pick-tools">
+        <button onclick="win5PickTop(${r.leg},3)">AI上位3頭を選択</button>
+        <button onclick="win5Clear(${r.leg})">クリア</button></div>
+      <div class="win5-mc123-list">${rows}</div>`;
   } else {
     mc123Html = `<div class="win5-pred-empty">予想データなし(mc123_data.jsonと突合できませんでした)</div>`;
   }
@@ -1410,7 +1509,7 @@ function renderWin5Card(r) {
         </div>
       </div>
       <div class="win5-pred-block">
-        <div class="win5-pred-label">AI3着以内候補(MC123・複勝圏内率上位)</div>
+        <div class="win5-pred-label">買い目に入れる馬を選択(AI3着以内率の高い順・左の紫線=上位3頭)</div>
         ${mc123Html}
       </div>
     </div>

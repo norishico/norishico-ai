@@ -404,6 +404,19 @@
   .win5-pick-row.ai { border-left-color:#818cf8; }
   .win5-pick-row input { width:18px; height:18px; flex-shrink:0; accent-color: var(--coral); }
   .win5-pick-row .nm { overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0; flex:1 1 auto; }
+  .win5-pick-row .nm { display:flex; flex-direction:column; gap:1px; white-space:normal; line-height:1.25; }
+  .win5-pick-row .nm-main { word-break:break-all; }
+  .win5-pick-row .nm-sub { font-size:11px; color:var(--bs-secondary-color); }
+  .win5-pick-row .odd { width:44px; text-align:right; font-size:13px; font-weight:700; flex-shrink:0; line-height:1.2; }
+  .win5-pick-row .odd small, .win5-pick-head small { display:block; font-size:10px; font-weight:400; color:var(--bs-secondary-color); }
+  .win5-pick-row .pct { width:32px; text-align:right; }
+  @media (max-width: 576px) { .win5-pick-row, .win5-pick-head { gap:5px; } .win5-pick-row .win5-mc123-rank { display:none; } }
+  .win5-pick-row .pct.pw { color:#e8865a; }
+  .win5-pick-head { display:flex; align-items:center; gap:8px; font-size:10px; color:var(--bs-secondary-color); padding:2px 8px 2px 11px; }
+  .win5-pick-head .nm { flex:1 1 auto; padding-left:50px; }
+  .win5-pick-head .odd { width:44px; text-align:right; flex-shrink:0; }
+  .win5-pick-head .pct { width:32px; text-align:right; flex-shrink:0; }
+  .win5-pick-head .pct.pw { color:#e8865a; }
   .win5-pick-row .pct { font-size:12px; font-weight:700; color:#818cf8; flex-shrink:0; }
   .win5-pick-tools { display:flex; gap:8px; margin:6px 0; }
   .win5-pick-tools button { font-size:11px; padding:4px 10px; border-radius:6px; background:rgba(255,255,255,.06);
@@ -1347,8 +1360,9 @@ function win5RaceHorses(r) {
   const m = (r.matched_mc123 && mc123Data && mc123Data.races)
     ? mc123Data.races.find(x => x.venue === r.venue && x.rno === r.race_num) : null;
   if (m && m.horses && m.horses.length) {
-    return m.horses.map(h => ({ num: h.num, waku: h.waku, name: h.name, style: h.style,
-        ptop3: ((h.patterns && (h.patterns[TRACKS[0]] || {})) || {}).ptop3 }))
+    return m.horses.map(h => { const pt = (h.patterns && h.patterns[TRACKS[0]]) || {};
+      return { num: h.num, waku: h.waku, name: h.name, style: h.style, jockey: h.jockey,
+        ptop3: pt.ptop3, p1: pt.p1, rid: m.race_id, nk_id: m.nk_id }; })
       .sort((a, b) => (b.ptop3 || 0) - (a.ptop3 || 0));
   }
   return (r.mc123_top3 || []).map(h => ({ num: h.num, waku: h.waku, name: h.name, style: h.style, ptop3: h.ptop3 }));
@@ -1393,6 +1407,24 @@ function win5PickTop(leg, n) {
   const r = win5Data.races.find(x => x.leg === leg);
   win5Sel[leg] = win5RaceHorses(r).slice(0, n).map(h => h.num);
   win5SaveSel(); renderWin5Tab();
+}
+async function win5FetchOdds(leg, btn) {
+  const r = win5Data.races.find(x => x.leg === leg);
+  const hs = win5RaceHorses(r);
+  const rid = hs.length && hs[0].rid;
+  if (!rid) return;
+  await fetchOddsFor(rid, 'win5-odds-' + leg, btn);
+  renderWin5Tab();
+}
+async function win5FetchOddsAll(btn) {
+  btn.disabled = true; btn.textContent = '取得中…';
+  const legs = win5Data.races.map(r => r.leg);
+  for (const l of legs) {
+    const r = win5Data.races.find(x => x.leg === l);
+    const hs = win5RaceHorses(r);
+    if (hs.length) await fetchOddsFor(hs[0].rid, 'win5-odds-' + l, null);
+  }
+  renderWin5Tab();
 }
 function win5Clear(leg) { win5Sel[leg] = []; win5SaveSel(); renderWin5Tab(); }
 
@@ -1460,6 +1492,7 @@ function renderWin5Tab() {
   const cards = shown.map(r => renderWin5Card(r)).join('');
   c.innerHTML = header + `<div id="win5-summary">${win5SummaryHtml()}</div>` +
     `<div class="race-strip mb-3" id="win5-strip">${win5StripInner()}</div>` + notice +
+    `<div class="mb-2"><button class="odds-btn" type="button" onclick="win5FetchOddsAll(this)">全5レースのオッズを取得</button></div>` +
     `<div class="featured-list">${cards}</div>`;
   initFolds(c);
 }
@@ -1473,23 +1506,32 @@ function renderWin5Card(r) {
 
   let mc123Html;
   const _horses = win5RaceHorses(r);
+  const _odds = _horses.length ? oddsDataCache[_horses[0].rid] : null;
   if (_horses.length) {
     const selNums = win5Sel[r.leg] || [];
     const rows = _horses.map((h, i) => {
       const pct = h.ptop3 != null ? Math.round(h.ptop3 * 100) : null;
+      const pw = h.p1 != null ? Math.round(h.p1 * 100) : null;
       const on = selNums.includes(h.num);
+      const od = _odds && _odds.tansho ? _odds.tansho[String(h.num)] : null;
       return `
       <label class="win5-pick-row ${on ? 'sel' : ''} ${i < 3 ? 'ai' : ''}">
         <input type="checkbox" ${on ? 'checked' : ''} onchange="win5Toggle(${r.leg}, ${h.num}, this)">
         <span class="wk wk${h.waku || ''}">${h.num != null ? h.num : '?'}</span>
-        <span class="nm">${h.name || ''}</span>
-        <span class="style-tag ${STYLE_CLASS_PACE[h.style] || 'style-chutan'}">${h.style || ''}</span>
+        <span class="nm"><span class="nm-main">${h.name || ''}</span>
+          <span class="nm-sub"><span class="style-tag ${STYLE_CLASS_PACE[h.style] || 'style-chutan'}">${h.style || ''}</span>${h.jockey ? ' ' + h.jockey : ''}</span></span>
+        <span class="odd">${od ? od.odds.toFixed(1) + (od.pop ? '<small>' + od.pop + '人気</small>' : '') : '<small>-</small>'}</span>
+        <span class="pct pw">${pw != null ? pw + '%' : ''}</span>
         <span class="pct">${pct != null ? pct + '%' : ''}</span>
       </label>`;
     }).join('');
+    const _oc = _odds ? (_odds.status === 'before' ? '発売前のためオッズ未提供' : '単勝オッズ取得済み') : '';
     mc123Html = `<div class="win5-pick-tools">
         <button onclick="win5PickTop(${r.leg},3)">AI上位3頭を選択</button>
-        <button onclick="win5Clear(${r.leg})">クリア</button></div>
+        <button onclick="win5Clear(${r.leg})">クリア</button>
+        <button onclick="win5FetchOdds(${r.leg}, this)">${_odds ? 'オッズ再取得' : 'オッズ取得'}</button></div>
+      ${_oc ? `<div class="pace-note">${_oc}${_odds && _odds.fetched_at ? '(' + (/T(\d{2}:\d{2}:\d{2})/.exec(_odds.fetched_at) || [])[1] + ')' : ''}</div>` : ''}
+      <div class="win5-pick-head"><span class="nm">馬 / 騎手</span><span class="odd">単勝</span><span class="pct pw">勝率</span><span class="pct">複勝率</span></div>
       <div class="win5-mc123-list">${rows}</div>`;
   } else {
     mc123Html = `<div class="win5-pred-empty">予想データなし(mc123_data.jsonと突合できませんでした)</div>`;

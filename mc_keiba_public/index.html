@@ -86,7 +86,24 @@
   .race-jump-race.started { opacity:.45; }
   /* scrollIntoView時にsticky navbarへカードが隠れないためのオフセット。
      カードのidは race_id ごとに動的なため、共通クラスに対して指定する */
-  .pace-card-anchor { scroll-margin-top: 70px; }
+  .pace-card-anchor { scroll-margin-top: 110px; }
+  /* 2026-12-19: 上段タブ固定(スクロールしても常に見える)。ブランドヘッダーはスクロールで流れ、タブだけ残る */
+  html, body { height: auto !important; min-height: 100%; }  /* body高さがビューポート固定だとstickyが効かない */
+  #tabBar { position: sticky; top: 0; z-index: 1030;
+    background: linear-gradient(rgba(255,255,255,0.03), rgba(255,255,255,0.03)), var(--tblr-body-bg, #111317); }
+  /* 2026-12-19: レース別タブ(netkeiba風の R番号ストリップ)。横スクロール */
+  .race-strip { display:flex; flex-wrap:nowrap; gap:6px; overflow-x:auto; -webkit-overflow-scrolling:touch;
+    padding-bottom:4px; scrollbar-width:none; }
+  .race-strip::-webkit-scrollbar { display:none; }
+  .race-chip { flex:0 0 auto; min-width:50px; min-height:42px; padding:4px 10px; border-radius:8px;
+    background: rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.12); color:#fff;
+    display:flex; flex-direction:column; align-items:center; justify-content:center; gap:1px; cursor:pointer; }
+  .race-chip b { font-size:13px; font-weight:700; }
+  .race-chip small { font-size:10px; color: var(--bs-secondary-color); }
+  .race-chip.active { background: var(--coral); border-color: var(--coral); }
+  .race-chip.active small { color:#fff; }
+  .race-chip.started { opacity:.5; }
+  .race-chip.active.started { opacity:1; }
 
   /* ── Track pills ── */
   .track-seg {
@@ -580,7 +597,7 @@
 </div>
 
 <!-- Navbar -->
-<header class="navbar navbar-expand-md d-print-none sticky-top" style="backdrop-filter:blur(12px)">
+<header class="navbar navbar-expand-md d-print-none" style="backdrop-filter:blur(12px)">
   <div class="container-xl">
     <a class="navbar-brand pe-0" href="#">
       AYO<span style="color:var(--coral)">keiba</span>
@@ -590,7 +607,7 @@
 </header>
 
 <!-- Tabs -->
-<div class="border-bottom" style="background:rgba(255,255,255,0.03)">
+<div id="tabBar" class="border-bottom">
   <div class="container-xl">
     <ul class="nav nav-tabs border-0">
       <!-- 2026-08-09: v6.6ピック表示(旧today)+記録履歴(旧history)はROI検証不採用・
@@ -1062,7 +1079,22 @@ function openAbout(key) {
   }, 30);
 }
 
-let paceData = null, paceLoaded = false, paceDataLoaded = false, paceSel = {}, paceVenueFilter = 'all';
+let paceData = null, paceLoaded = false, paceDataLoaded = false, paceSel = {}, paceVenueFilter = '', paceRaceFilter = '';
+
+// ── レース別タブ(2026-12-19追加、netkeiba風): 会場を選ぶとR番号タブが出て、1レースずつ表示する ──
+// sel: '' = 既定(最初の未発走レース、全部発走済みなら最終R) / 'all' = 会場の全レース / race_id
+function resolveRaceSel(venueRaces, sel, startedFn) {
+  if (sel === 'all') return 'all';
+  if (sel && venueRaces.some(r => r.race_id === sel)) return sel;
+  const next = venueRaces.find(r => !startedFn(r)) || venueRaces[venueRaces.length - 1];
+  return next ? next.race_id : 'all';
+}
+function raceStripHtml(venueRaces, sel, fn, startedFn) {
+  const all = `<button class="race-chip ${sel === 'all' ? 'active' : ''}" onclick="${fn}('all')"><b>全R</b><small>${venueRaces.length}</small></button>`;
+  return `<div class="race-strip mb-3">${all}` + venueRaces.map(r =>
+    `<button class="race-chip ${r.race_id === sel ? 'active' : ''} ${startedFn(r) ? 'started' : ''}" onclick="${fn}('${r.race_id}')"><b>${r.rno}R</b><small>${r.start_time || ''}</small></button>`
+  ).join('') + '</div>';
+}
 // MC123(1〜3着内確率、情報提供専用)。pace_data.jsonとは完全独立のファイル+読込経路。
 // 取得に失敗しても展開予想側の表示には一切影響しない(グレースフルデグレード)
 let mc123Data = null;
@@ -1391,7 +1423,7 @@ function renderWin5Card(r) {
 // 表示する。MC123/mc_dynとは完全独立のデータ経路(読み込み失敗しても他タブに影響しない)。
 // 買い目ではなく観戦の参考情報(のりお承認2026-10-11)。reasons[].text(P0側の生成文言)は
 // 一切表示せず、kindと馬の構造化フィールドからこのファイル内で文面を組む(文言の一元管理)。
-let notesData = null, notesLoaded = false, notesVenueFilter = 'all';
+let notesData = null, notesLoaded = false, notesVenueFilter = '', notesRaceFilter = '';
 
 async function loadNotesData() {
   try {
@@ -1410,7 +1442,8 @@ async function loadNotesTab() {
   renderNotesTab();
 }
 
-function setNotesVenueFilter(v) { notesVenueFilter = v; renderNotesTab(); }
+function setNotesVenueFilter(v) { notesVenueFilter = v; notesRaceFilter = ''; renderNotesTab(); }
+function setNotesRaceFilter(rid) { notesRaceFilter = rid; renderNotesTab(); window.scrollTo({top: 0}); }
 
 // notesData.racesとpaceData.racesはrace_id("YYYY-MM-DD_venue_N")が共通形式のため文字列一致で
 // 突合できるが、日付が食い違う場合(前夜生成の前後関係等)は安全側に倒してnullを返す
@@ -1735,8 +1768,8 @@ function renderNotesTab() {
     return;
   }
   const venues = [...new Set(notesData.races.map(r => r.venue))].sort((a, b) => a.localeCompare(b, 'ja'));
-  if (notesVenueFilter !== 'all' && !venues.includes(notesVenueFilter)) notesVenueFilter = 'all';
-  const races = notesData.races
+  if (!notesVenueFilter || (notesVenueFilter !== 'all' && !venues.includes(notesVenueFilter))) notesVenueFilter = venues[0] || 'all';
+  let races = notesData.races
     .filter(r => notesVenueFilter === 'all' || r.venue === notesVenueFilter)
     .slice()
     .sort((a, b) => {
@@ -1744,6 +1777,13 @@ function renderNotesTab() {
       if (sa !== sb) return sa ? 1 : -1;
       return a.venue === b.venue ? a.rno - b.rno : a.venue.localeCompare(b.venue, 'ja');
     });
+  let notesStrip = '';
+  if (notesVenueFilter !== 'all') {
+    const venueRaces = notesData.races.filter(r => r.venue === notesVenueFilter).slice().sort((a, b) => a.rno - b.rno);
+    notesRaceFilter = resolveRaceSel(venueRaces, notesRaceFilter, notesRaceStarted);
+    notesStrip = raceStripHtml(venueRaces, notesRaceFilter, 'setNotesRaceFilter', notesRaceStarted);
+    if (notesRaceFilter !== 'all') races = venueRaces.filter(r => r.race_id === notesRaceFilter);
+  }
   const venueTabs = ['all', ...venues].map(v =>
     `<button class="track-pill ${v === notesVenueFilter ? 'active' : ''}" onclick="setNotesVenueFilter('${v}')">${v === 'all' ? 'すべて' : v}</button>`
   ).join('');
@@ -1754,7 +1794,8 @@ function renderNotesTab() {
       <span class="pace-chip">${races.length}レース</span>
       <span class="pace-note ms-auto" style="cursor:pointer" onclick="showInfo(event,'notes')">集計基準について <span style="opacity:.7">ⓘ</span></span>
     </div>
-    <div class="track-seg mb-3" style="margin-left:0">${venueTabs}</div>
+    <div class="track-seg mb-2" style="margin-left:0">${venueTabs}</div>
+    ${notesStrip}
     <div class="d-flex gap-2 flex-wrap mb-2">
       <span class="pace-chip" style="cursor:pointer" onclick="showInfo(event,'notice')">観戦の参考情報です・買い目ではありません <span style="opacity:.7">ⓘ</span></span>
       <span class="pace-chip" style="cursor:pointer" onclick="showInfo(event,'notes')">的中率・収益性は未検証 <span style="opacity:.7">ⓘ</span></span>
@@ -2065,7 +2106,8 @@ function paceRaceStarted(r) {
   return Date.now() >= t.getTime();
 }
 
-function setPaceVenueFilter(v) { paceVenueFilter = v; renderPaceTab(); }
+function setPaceVenueFilter(v) { paceVenueFilter = v; paceRaceFilter = ''; renderPaceTab(); }
+function setPaceRaceFilter(rid) { paceRaceFilter = rid; renderPaceTab(); window.scrollTo({top: 0}); }
 
 // ── レースジャンプパネル(2026-08-22追加) ──────────────────────────────────
 // 会場ごとにグループ化したレース番号+発走時刻のボタン一覧から、該当カードへ
@@ -2108,20 +2150,20 @@ function renderRaceJumpPanel() {
 function jumpToRace(raceId, venue) {
   // 会場フィルタが他会場に絞られている場合、先に切り替えてDOMを再構築してから
   // カードを取得する(でないと対象カードがDOMに存在せずジャンプが失敗する)
-  if (paceVenueFilter !== 'all' && paceVenueFilter !== venue) {
-    setPaceVenueFilter(venue);
-  }
+  // 2026-12-19: レース別タブ導入に伴い、ジャンプ先の会場+レースを選択して再描画する
+  paceVenueFilter = venue;
+  paceRaceFilter = raceId;
+  renderPaceTab();
   closeRaceJumpPanel();
-  const el = document.getElementById('pace-card-' + raceId);
-  if (el) el.scrollIntoView({behavior: 'smooth'});
+  window.scrollTo({top: 0});
 }
 
 function renderPaceTab() {
   const c = document.getElementById('pace-container');
   const allRaces = paceData.races || [];
   const venues = [...new Set(allRaces.map(r => r.venue))].sort((a, b) => a.localeCompare(b, 'ja'));
-  if (paceVenueFilter !== 'all' && !venues.includes(paceVenueFilter)) paceVenueFilter = 'all';
-  const races = allRaces
+  if (!paceVenueFilter || (paceVenueFilter !== 'all' && !venues.includes(paceVenueFilter))) paceVenueFilter = venues[0] || 'all';
+  let races = allRaces
     .filter(r => paceVenueFilter === 'all' || r.venue === paceVenueFilter)
     .slice()
     .sort((a, b) => {
@@ -2129,6 +2171,13 @@ function renderPaceTab() {
       if (sa !== sb) return sa ? 1 : -1;
       return a.venue === b.venue ? a.rno - b.rno : a.venue.localeCompare(b.venue, 'ja');
     });
+  let raceStrip = '';
+  if (paceVenueFilter !== 'all') {
+    const venueRaces = allRaces.filter(r => r.venue === paceVenueFilter).slice().sort((a, b) => a.rno - b.rno);
+    paceRaceFilter = resolveRaceSel(venueRaces, paceRaceFilter, paceRaceStarted);
+    raceStrip = raceStripHtml(venueRaces, paceRaceFilter, 'setPaceRaceFilter', paceRaceStarted);
+    if (paceRaceFilter !== 'all') races = venueRaces.filter(r => r.race_id === paceRaceFilter);
+  }
   const venueTabs = ['all', ...venues].map(v =>
     `<button class="track-pill ${v === paceVenueFilter ? 'active' : ''}" onclick="setPaceVenueFilter('${v}')">${v === 'all' ? 'すべて' : v}</button>`
   ).join('');
@@ -2139,7 +2188,8 @@ function renderPaceTab() {
       <span class="pace-chip">${races.length}レース</span>
       <span class="pace-note ms-auto">mc_dyn 展開シミュレーター(各${(paceData.n_sim||0).toLocaleString()}回試行)</span>
     </div>
-    <div class="track-seg mb-3" style="margin-left:0">${venueTabs}</div>
+    <div class="track-seg mb-2" style="margin-left:0">${venueTabs}</div>
+    ${raceStrip}
     <div class="d-flex gap-2 flex-wrap mb-3">
       <span class="pace-chip" style="cursor:pointer" onclick="showInfo(event,'notice')">参考情報です <span style="opacity:.7">ⓘ</span></span>
     </div>

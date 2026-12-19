@@ -392,6 +392,7 @@
     border-radius: 10px; border:1px solid rgba(255,255,255,.15);
     background: linear-gradient(rgba(255,255,255,.05), rgba(255,255,255,.05)), var(--tblr-body-bg, #111317); }
   .win5-sum-legs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:4px; font-size:12px; }
+  @media (max-width: 576px) { .win5-sum-legs { display:none; } #win5-summary { padding: 6px 10px; } }
   .win5-sum-leg { padding:2px 8px; border-radius:6px; background:rgba(255,255,255,.07); color:var(--bs-secondary-color); }
   .win5-sum-leg.on { background:rgba(129,140,248,.2); color:#fff; font-weight:700; }
   .win5-sum-total { font-size:15px; font-weight:700; }
@@ -1360,9 +1361,10 @@ function win5SummaryHtml() {
     total *= n; if (n === 0) done = false;
     return `<span class="win5-sum-leg ${n ? 'on' : ''}">${r.leg} ${r.venue}${r.race_num}R: ${n}頭</span>`;
   }).join('');
+  const formula = races.map(r => (win5Sel[r.leg] || []).length || '–').join('×');
   const totalHtml = done
-    ? `<span class="win5-sum-total">合計 ${total.toLocaleString()}点 <small>(100円なら ${(total * 100).toLocaleString()}円)</small></span>`
-    : `<span class="win5-sum-total" style="color:var(--bs-secondary-color)">各レース1頭以上選ぶと点数が出ます <small>(選択済み ${races.filter(r => (win5Sel[r.leg] || []).length).length}/${races.length}レース)</small></span>`;
+    ? `<span class="win5-sum-total">${formula} = ${total.toLocaleString()}点 <small>(100円なら ${(total * 100).toLocaleString()}円)</small></span>`
+    : `<span class="win5-sum-total" style="color:var(--bs-secondary-color)">${formula} <small>各レース1頭以上で点数表示(選択済み ${races.filter(r => (win5Sel[r.leg] || []).length).length}/${races.length}レース)</small></span>`;
   return `<div class="win5-sum-legs">${legs}</div>${totalHtml}`;
 }
 function win5Refresh() {

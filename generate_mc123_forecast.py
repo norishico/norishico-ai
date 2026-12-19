@@ -514,6 +514,10 @@ def main():
     if expected > 0 and delivered / expected < MIN_DELIVERY_RATIO:
         fatal.append(f"出力{delivered}R / 対象{expected}R = {delivered/expected:.0%} "
                      f"(閾値{MIN_DELIVERY_RATIO:.0%}未満)")
+    # 2026-12-19: 土日に対象0件(出馬表の取得失敗など)なら空データを書かない
+    if delivered == 0 and _date.fromisoformat(TARGET_DATE).weekday() >= 5:
+        print("ERROR: 土日なのに出力0件です。既存ファイルを上書きせず終了します")
+        sys.exit(1)
     if n_invalid:
         fatal.append(f"整合性検証エラー{n_invalid}レース")
 

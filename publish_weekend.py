@@ -510,7 +510,7 @@ def main():
 
     if not step_predict(proj_dir):
         print("❌ スコアリングに失敗。中断します。")
-        return
+        sys.exit(1)
 
     # 差分検出 → アラートログ追記
     new_alerts = step_detect_alerts(proj_dir)
@@ -522,7 +522,7 @@ def main():
     # Step 3: HTML
     if not step_html(proj_dir):
         print("❌ HTML生成に失敗。中断します。")
-        return
+        sys.exit(1)
 
     # Step 4: Note article
     step_note(proj_dir)

@@ -541,6 +541,12 @@ def main():
                 n_skip_err += 1
     races_out.sort(key=lambda r: (r["venue"], r["rno"]))
 
+    # 2026-12-19: 出力が欠けたまま/空のまま公開しない(mc123側の80%ガードと同じ考え方)
+    weekend = _date.fromisoformat(TARGET_DATE).weekday() >= 5
+    if (targets and len(races_out) < 0.8 * len(targets)) or (weekend and not races_out):
+        print(f"ERROR: 出力{len(races_out)}R / 対象{len(targets)}R。既存ファイルを上書きせず終了します")
+        sys.exit(1)
+
     payload = {
         "date": TARGET_DATE,
         "generated_at": datetime.now().isoformat(timespec="seconds"),

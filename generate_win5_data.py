@@ -162,6 +162,14 @@ def main():
 
     if target_races is None:
         print(f"取得失敗/対象なし: {err}")
+        for p in OUT_PATHS:
+            try:
+                old = json.loads(p.read_text(encoding="utf-8"))
+            except Exception:
+                continue
+            if old.get("date") == TARGET_DATE_ISO and old.get("races"):
+                print("同じ日の取得済みデータがあるため上書きしません")
+                sys.exit(1)
         payload = {
             "date": TARGET_DATE_ISO,
             "generated_at": datetime.now().isoformat(timespec="seconds"),

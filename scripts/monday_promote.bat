@@ -34,6 +34,9 @@ echo [%date% %time%] build_launcher start >> "%LOGFILE%"
 py -X utf8 "%ROOT%\build_launcher.py" >> "%LOGFILE%" 2>&1
 echo [%date% %time%] build_launcher rc=%ERRORLEVEL% >> "%LOGFILE%"
 
+py -X utf8 "%ROOT%\data_health_check.py" >> "%LOGFILE%" 2>&1
+echo [%date% %time%] data_health_check rc=%ERRORLEVEL% >> "%LOGFILE%"
+
 REM -- dashboard ???? --
 echo [%date% %time%] build_dashboard start >> "%LOGFILE%"
 py -X utf8 "%ROOT%\build_dashboard.py" >> "%LOGFILE%" 2>&1

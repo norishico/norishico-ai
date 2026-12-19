@@ -303,6 +303,8 @@ def fetch_result_sp(race_id):
                 try:
                     if len(parts) == 4:
                         pos1, pos2, pos3, pos4 = [int(p) for p in parts]
+                    elif len(parts) == 3:  # 3コーナーのコース
+                        pos2, pos3, pos4 = [int(p) for p in parts]
                     elif len(parts) == 2:
                         pos3, pos4 = int(parts[0]), int(parts[1])
                     elif len(parts) == 1 and parts[0].isdigit():
@@ -323,10 +325,23 @@ def fetch_result_sp(race_id):
 
     if not info['horses']:
         return None
+    apply_time_margin(info['horses'])
     winner = info['horses'][0]
     print(f"    track={info['track_cond']} 1着:{winner['name']} ({len(info['horses'])}頭) "
           f"time={winner.get('time_sec')} L3={winner.get('last3f')}")
     return info
+
+
+def apply_time_margin(horses):
+    """margin を netkeiba の着差表記(クビ等)ではなく、DBの定義(秒差)に置き換える。
+    勝ち馬は2着との差(0以下)、他は勝ちタイムとの差。タイムが無い馬は None。"""
+    times = sorted(h['time_sec'] for h in horses if h.get('time_sec'))
+    for h in horses:
+        t = h.get('time_sec')
+        if not t or len(times) < 2:
+            h['margin'] = None
+        else:
+            h['margin'] = round(t - (times[0] if t > times[0] else times[1]), 1)
 
 
 def _exec_with_retry(conn, sql, params, max_retries=6, wait_sec=5):

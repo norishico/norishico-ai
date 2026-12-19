@@ -392,18 +392,12 @@ def _discord_error(content: str):
 
 
 def alert(msg):
-    # ① alerts_log に記録 (UI表示用)
+    # ① alerts.log に記録 (2026-12-19: 旧実装は存在しない alerts_log.write_alert を呼び何も残らなかった)
     try:
-        sys.path.insert(0, str(ROOT))
-        import alerts_log  # type: ignore
-        if hasattr(alerts_log, "write_alert"):
-            alerts_log.write_alert(msg)
+        with open(ROOT / "alerts.log", "a", encoding="utf-8") as f:
+            f.write(f"[{dt.datetime.now().isoformat()}] {msg}\n")
     except Exception:
-        try:
-            with open(ROOT / "alerts.log", "a", encoding="utf-8") as f:
-                f.write(f"[{dt.datetime.now().isoformat()}] {msg}\n")
-        except Exception:
-            pass
+        pass
     # ② Discord通知 (エラーアラート)
     _discord_error(f"🚨 **JRAパイプライン エラー**\n{msg}")
 

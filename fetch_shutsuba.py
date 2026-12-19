@@ -30,7 +30,17 @@ def create_driver():
     options.add_argument('user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36')
     options.add_experimental_option('prefs', {'intl.accept_languages': 'ja,en'})
 
-    service = Service(ChromeDriverManager().install())
+    # 2026-12-19: ChromeDriver download can break mid-way (12/18 failure), so retry
+    for attempt in range(3):
+        try:
+            driver_path = ChromeDriverManager().install()
+            break
+        except Exception as e:
+            if attempt == 2:
+                raise
+            print(f"  ChromeDriver取得失敗({e.__class__.__name__})、30秒後に再試行 {attempt + 2}/3")
+            time.sleep(30)
+    service = Service(driver_path)
     driver = webdriver.Chrome(service=service, options=options)
     driver._chrome_tmpdir = _tmpdir
     return driver

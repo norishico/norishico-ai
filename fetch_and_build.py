@@ -322,6 +322,30 @@ def run_verification(fh):
                   "stale_days": stale_days}
 
 
+def check_missing_race_days(fh, days=35):
+    """直近days日の土日で、払戻はあるのに着順が無い(または行が無い)開催日を知らせる。
+    2026-12-19: 11/14・11/21等が丸ごと欠けても件数/最新日の検査を素通りしたため追加。"""
+    conn = sqlite3.connect(str(DB_PROD))
+    try:
+        missing = []
+        for back in range(2, days + 1):
+            d = dt.date.today() - dt.timedelta(days=back)
+            if d.weekday() not in (5, 6):
+                continue
+            n = conn.execute("SELECT COUNT(*) FROM results WHERE date=? AND finish IS NOT NULL",
+                             (d.isoformat(),)).fetchone()[0]
+            if n == 0:
+                missing.append(d.isoformat())
+    finally:
+        conn.close()
+    if missing:
+        msg = f"results に着順の無い土日があります: {', '.join(sorted(missing))}"
+        log("[WARN] " + msg, fh)
+        _discord_error("⚠️ norishiko_ai: " + msg)
+    else:
+        log("missing race day check: OK", fh)
+
+
 def atomic_swap(fh):
     """staging → 本番 を os.replace (Windowsでもatomic)."""
     # 本番 wal/shm を綺麗にしてからreplace
@@ -467,6 +491,10 @@ def main():
             except Exception as _e:
                 log(f"[WARN] prev_last3f fix error (non-fatal): {_e}", fh)
             log("prev_last3f fix done", fh)
+            try:
+                check_missing_race_days(fh)
+            except Exception as _e:
+                log(f"[WARN] missing race day check error (non-fatal): {_e}", fh)
             save_last_fetch(dt.datetime.now().strftime("%Y%m%d%H%M%S"))
             try:
                 from generate_project_status import generate as _gen_ps

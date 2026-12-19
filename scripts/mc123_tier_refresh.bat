@@ -45,7 +45,7 @@ echo [%date% %time%] compute_formation_accuracy rc=%ERRORLEVEL% >> "%LOGFILE%"
 echo [%date% %time%] build_course_tiers_json rc=%ERRORLEVEL% >> "%LOGFILE%"
 
 echo [%date% %time%] Vercel deploy start >> "%LOGFILE%"
-vercel --cwd "%PROJ%\mc_keiba_public" --prod --yes >> "%LOGFILE%" 2>&1
+call vercel --cwd "%PROJ%\mc_keiba_public" --prod --yes >> "%LOGFILE%" 2>&1
 set RC=%ERRORLEVEL%
 echo [%date% %time%] Vercel deploy rc=%RC% >> "%LOGFILE%"
 

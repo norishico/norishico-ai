@@ -95,7 +95,7 @@ echo [%date% %time%] win5 data rc=%RC_WIN5% >> "%LOGFILE%"
 if %RC_WIN5% NEQ 0 set FAIL=1
 
 echo [%date% %time%] Vercel deploy start >> "%LOGFILE%"
-vercel --cwd "%PROJ%\mc_keiba_public" --prod --yes >> "%LOGFILE%" 2>&1
+call vercel --cwd "%PROJ%\mc_keiba_public" --prod --yes >> "%LOGFILE%" 2>&1
 set RC_VERCEL=%ERRORLEVEL%
 echo [%date% %time%] Vercel deploy rc=%RC_VERCEL% >> "%LOGFILE%"
 if %RC_VERCEL% NEQ 0 set FAIL=1

@@ -1357,7 +1357,7 @@ function win5LoadSel() {
 function win5SaveSel() { try { localStorage.setItem(win5SelKey(), JSON.stringify(win5Sel)); } catch (e) {} }
 // レースの全馬(MC123の全頭、複勝圏内率順)。突合できなければAI上位3頭のみ
 function win5RaceHorses(r) {
-  const m = (r.matched_mc123 && mc123Data && mc123Data.races)
+  const m = (r.matched_mc123 && mc123Data && mc123Data.date === win5Data.date && mc123Data.races)
     ? mc123Data.races.find(x => x.venue === r.venue && x.rno === r.race_num) : null;
   if (m && m.horses && m.horses.length) {
     return m.horses.map(h => { const pt = (h.patterns && h.patterns[TRACKS[0]]) || {};
@@ -1469,7 +1469,7 @@ function renderWin5Tab() {
   // 検知して明示的に案内する(pace側のtodayStr算出パターンを踏襲)
   const _today = new Date();
   const _todayStr = `${_today.getFullYear()}-${String(_today.getMonth() + 1).padStart(2, '0')}-${String(_today.getDate()).padStart(2, '0')}`;
-  if (win5Data.date && win5Data.date !== _todayStr) {
+  if (win5Data.date && win5Data.date < _todayStr) {
     c.innerHTML = '<div class="text-secondary py-5 text-center">本日のWIN5データはまだありません' +
       '<br><span style="font-size:11px">(最新取得日: ' + win5Data.date + ')</span></div>';
     return;
@@ -1488,6 +1488,11 @@ function renderWin5Tab() {
     </div>`;
   if (!win5Loaded || win5Sel.__date !== win5Data.date) { win5LoadSel(); win5Sel.__date = win5Data.date; }
   if (win5Leg !== 'all' && !races.some(r => r.leg === win5Leg)) win5Leg = races[0].leg;
+  // 取消などで一覧から消えた馬の選択は外す(点数の数えすぎを防ぐ)
+  races.forEach(r => {
+    const nums = win5RaceHorses(r).map(h => h.num);
+    if (nums.length && win5Sel[r.leg]) win5Sel[r.leg] = win5Sel[r.leg].filter(n => nums.includes(n));
+  });
   const shown = win5Leg === 'all' ? races : races.filter(r => r.leg === win5Leg);
   const cards = shown.map(r => renderWin5Card(r)).join('');
   c.innerHTML = header + `<div id="win5-summary">${win5SummaryHtml()}</div>` +
@@ -1530,6 +1535,7 @@ function renderWin5Card(r) {
         <button onclick="win5PickTop(${r.leg},3)">AI上位3頭を選択</button>
         <button onclick="win5Clear(${r.leg})">クリア</button>
         <button onclick="win5FetchOdds(${r.leg}, this)">${_odds ? 'オッズ再取得' : 'オッズ取得'}</button></div>
+      ${_horses.length && oddsFetchError[_horses[0].rid] ? '<div class="pace-note" style="color:#f87171">オッズを取得できませんでした' + (_odds ? '(表示は前回取得分)' : '') + '</div>' : ''}
       ${_oc ? `<div class="pace-note">${_oc}${_odds && _odds.fetched_at ? '(' + (/T(\d{2}:\d{2}:\d{2})/.exec(_odds.fetched_at) || [])[1] + ')' : ''}</div>` : ''}
       <div class="win5-pick-head"><span class="nm">馬 / 騎手</span><span class="odd">単勝</span><span class="pct pw">勝率</span><span class="pct">複勝率</span></div>
       <div class="win5-mc123-list">${rows}</div>`;

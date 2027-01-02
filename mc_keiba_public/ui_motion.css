@@ -1,0 +1,30 @@
+/* AYO keiba ui_motion.css (2026-12-30)
+ * 控えめな動きだけを追加する。index.html の既存CSS/JSは変更しない。
+ * 戻し方: index.html から本ファイルと ui_motion.js の読み込み2行を消すだけ。 */
+:root { --um-ease: cubic-bezier(.2, .8, .2, 1); }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* ページ内ジャンプ(レースジャンプ・アンカー)をなめらかに */
+  html { scroll-behavior: smooth; }
+
+  /* タブ切り替え: パネルがふわっと入る */
+  .um-tab-in { animation: um-tab-in .26s var(--um-ease) both; }
+  @keyframes um-tab-in {
+    from { opacity: 0; transform: translateY(6px); }
+    to   { opacity: 1; transform: none; }
+  }
+
+  /* カードの出現(画面外にあるものがスクロールで入る) */
+  .um-pre { opacity: 0; transform: translateY(10px); }
+  .um-show { transition: opacity .38s var(--um-ease), transform .38s var(--um-ease); }
+
+  /* ボタン・タブ・カードの反応 */
+  .nav-link, .btn, button, .pace-card, .featured-card, .ct-card {
+    transition: transform .14s var(--um-ease), background-color .14s ease, border-color .14s ease, box-shadow .2s ease;
+  }
+  .nav-link:active, .btn:active, button:active { transform: scale(.97); }
+  .featured-card:active, .ct-card:active { transform: scale(.992); }
+  @media (hover: hover) {
+    .featured-card:hover, .ct-card:hover { transform: translateY(-1px); }
+  }
+}
